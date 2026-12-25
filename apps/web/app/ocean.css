@@ -1,0 +1,559 @@
+.at-sea .sky,
+.at-sea .hud {
+  display: none;
+}
+.sea-controls {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  user-select: none;
+}
+.sea-controls button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  min-width: 44px;
+  min-height: 44px;
+}
+.bittu-pet {
+  left: 26%;
+  top: 61%;
+  width: 32%;
+  height: 40%;
+}
+.star-hit {
+  width: clamp(45px, 9vmin, 90px);
+  aspect-ratio: 1;
+}
+.chalkboard {
+  left: 82.4%;
+  top: 15.8%;
+  width: 16%;
+  height: 17%;
+  display: grid;
+  place-items: center;
+  color: #fff4bc;
+}
+.chalkboard svg {
+  width: 55%;
+  height: 70%;
+  transform: rotate(8deg);
+  filter: drop-shadow(0 2px 2px #06301f99);
+  stroke-width: 1.6;
+}
+.gold-starfish {
+  display: inline-block;
+  width: 60%;
+  aspect-ratio: 1;
+  background-position: 0 100%;
+  background-size: 200% 200%;
+  filter: hue-rotate(27deg) brightness(1.32) drop-shadow(0 0 7px #ffbc58);
+  transform: rotate(8deg);
+  animation: pin 0.45s ease-out;
+}
+@keyframes pin {
+  from {
+    scale: 1.7;
+    opacity: 0;
+  }
+}
+.portal {
+  display: grid;
+  border-radius: 50%;
+  border: 3px solid #ffdf8d;
+  width: 74px;
+  aspect-ratio: 1;
+  background: radial-gradient(circle at 40% 20%, #80fbff, #089eaf 52%, #025767 80%);
+  box-shadow:
+    inset 0 0 0 3px #532c19,
+    0 3px #a74d13,
+    0 5px 10px #08092099;
+}
+.portal {
+  position: absolute;
+  z-index: 4;
+  right: calc(clamp(16px, 3.1vw, 64px) + 93px);
+  bottom: max(27px, env(safe-area-inset-bottom));
+  padding: 0;
+}
+.portal[aria-disabled="true"] {
+  filter: saturate(0.5);
+}
+.portal-face {
+  background-size: 290% auto;
+  background-position: 13% 72%;
+  background-repeat: no-repeat;
+}
+.portal-face {
+  border-radius: 50%;
+  margin: 2px;
+}
+.portal[data-ocean="true"] {
+  right: clamp(16px, 3.1vw, 64px);
+  background: radial-gradient(#713fbd, #14254c);
+}
+.portal[data-ocean="true"] .portal-face {
+  background-size: 345% auto;
+  background-position: 94% 85%;
+}
+.portal svg {
+  position: absolute;
+  right: -8%;
+  bottom: -7%;
+  width: 46%;
+  height: 46%;
+  padding: 4%;
+  border: 2px solid #ffe291;
+  background: #243051;
+  color: #ffd050;
+  border-radius: 50%;
+  filter: drop-shadow(0 2px 2px #2b164a);
+}
+.travel-label {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font: 800 16px / 1.3 var(--round);
+  letter-spacing: 0;
+  color: #fff6d9;
+  background: #0b1936ef;
+  padding: 7px 14px;
+  border-radius: 22px;
+  border: 1px solid #ffe3a1;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+.portal[data-ocean="true"] .travel-label {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+:is(.portal, .chalkboard):focus-visible .travel-label {
+  opacity: 1;
+  visibility: visible;
+}
+@media (hover: hover) {
+  :is(.portal, .chalkboard):hover .travel-label {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+@media (max-width: 779px), (max-height: 550px) {
+  .portal {
+    width: 56px;
+    right: calc(clamp(16px, 3.1vw, 64px) + 68px);
+  }
+  .portal[data-ocean="true"] {
+    right: 18px;
+  }
+  .chalkboard .travel-label {
+    left: auto;
+    right: -6px;
+    transform: none;
+  }
+}
+@media (max-height: 550px) {
+  .portal {
+    bottom: 12px;
+    width: 48px;
+  }
+}
+@media (max-width: 365px) {
+  .portal {
+    width: 46px;
+    right: 76px;
+  }
+}
+/* One timeline for the camera, bolt and six banks of clouds. The opaque
+   middle of the wipe covers the base swap even in portrait view. */
+.crossing {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  animation: dim-world var(--travel) linear both;
+}
+.crossing ~ :is(.world, .top, .portal, div:has(> .dock)) {
+  animation: cross-camera var(--travel) linear both;
+  pointer-events: none;
+}
+.crossing ~ :is(.top, .portal, div:has(> .dock)) {
+  animation-name: cross-controls;
+}
+.crossing ~ .map-overlay {
+  visibility: hidden;
+}
+.crossing > div,
+.crossing svg,
+.clouds i {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.charge {
+  background: radial-gradient(
+    ellipse closest-side,
+    #fff2a6da,
+    transparent 48%,
+    #ffbe285e 59%,
+    transparent 68%
+  );
+  mix-blend-mode: screen;
+  animation: charge var(--travel) both;
+}
+.strike {
+  filter: drop-shadow(0 0 5px #ffad18);
+}
+.bolt-wave {
+  animation: lightning var(--travel) linear calc(var(--travel) * var(--lag)) both;
+}
+.impact {
+  background:
+    radial-gradient(ellipse 45% 2%, #ffffef 0%, #ffd473b0 22%, transparent 92%),
+    radial-gradient(ellipse 8% 54%, #ffffef 0%, #ffdd7785 26%, transparent 90%),
+    radial-gradient(
+      ellipse closest-side,
+      #fffef2 2%,
+      #fff6ae 8%,
+      #ffbf48ab 25%,
+      #ff970f20 62%,
+      transparent 91%
+    );
+  animation: impact var(--travel) linear both;
+}
+@keyframes impact {
+  0%,
+  15% {
+    opacity: 0;
+    transform: scale(0.28);
+  }
+  26% {
+    opacity: 0.64;
+    transform: scale(0.76);
+  }
+  28%,
+  31% {
+    opacity: 1;
+    transform: scale(1.14);
+  }
+  46%,
+  100% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+.sparks {
+  animation: gather var(--travel) linear both;
+}
+.sparks i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 3px;
+  height: 2.4vmin;
+  border-radius: 100%;
+  background: linear-gradient(#fffbca, #ffab26, transparent);
+  box-shadow: 0 0 12px #ffb025;
+}
+@keyframes gather {
+  0%,
+  9% {
+    opacity: 0;
+    transform: scale(1.35) rotate(-16deg);
+  }
+  16% {
+    opacity: 1;
+  }
+  28% {
+    transform: scale(0.07) rotate(18deg);
+    opacity: 0.94;
+  }
+  34% {
+    opacity: 1;
+  }
+  44%,
+  100% {
+    transform: scale(1.75) rotate(31deg);
+    opacity: 0;
+  }
+}
+.shock {
+  background: radial-gradient(
+    ellipse closest-side,
+    transparent 50%,
+    #fffeca9c 59%,
+    #ffcb43 61%,
+    transparent 65%
+  );
+  animation: shock var(--travel) linear both;
+}
+.shock.echo {
+  animation-delay: calc(var(--travel) * 0.045);
+  background: radial-gradient(ellipse closest-side, transparent 56%, #fff4b5aa 59%, transparent 60%);
+}
+.mist {
+  background: linear-gradient(#ffedbd, #fff1db 45%, #c7c5f0);
+  animation: mist var(--travel) both;
+}
+.clouds i {
+  background: var(--cloud) center / 100% 100% no-repeat;
+  width: max(93vw, 100vh);
+  height: max(78vh, 60vw);
+  inset: auto;
+  left: 50%;
+  top: 50%;
+  animation: billow var(--travel) both;
+  will-change: transform;
+}
+.clouds i:nth-child(1) {
+  --x: -110%;
+  --y: -74%;
+  --a: -19deg;
+  --dx: -24%;
+  --dy: -41%;
+}
+.clouds i:nth-child(2) {
+  --x: 108%;
+  --y: -72%;
+  --a: 30deg;
+  --dx: 25%;
+  --dy: -35%;
+}
+.clouds i:nth-child(3) {
+  --x: 118%;
+  --y: 6%;
+  --a: -21deg;
+  --dx: 35%;
+  --dy: 7%;
+}
+.clouds i:nth-child(4) {
+  --x: -115%;
+  --y: 14%;
+  --a: 20deg;
+  --dx: -27%;
+  --dy: 12%;
+}
+.clouds i:nth-child(5) {
+  --x: 49%;
+  --y: 102%;
+  --a: -14deg;
+  --dx: 20%;
+  --dy: 54%;
+}
+.clouds i:nth-child(6) {
+  --x: -25%;
+  --y: 112%;
+  --a: 12deg;
+  --dx: -19%;
+  --dy: 49%;
+}
+@keyframes dim-world {
+  0%,
+  50%,
+  100% {
+    background-color: transparent;
+  }
+  15%,
+  32% {
+    background-color: #10082acd;
+  }
+}
+@keyframes cross-controls {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  14%,
+  78% {
+    opacity: 0;
+  }
+}
+@keyframes cross-camera {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  16%,
+  27% {
+    transform: scale(0.88);
+  }
+  29% {
+    transform: translate(1vmin, -1vmin) scale(1.03);
+  }
+  31% {
+    transform: translate(-1vmin, 0.68vmin) scale(1.015);
+  }
+  33% {
+    transform: translate(0.6vmin, 0.25vmin) scale(1.01);
+  }
+  36% {
+    transform: scale(0.97);
+  }
+  60% {
+    transform: scale(1.08);
+  }
+}
+@keyframes charge {
+  0%,
+  8% {
+    opacity: 0;
+    transform: scale(1.45);
+  }
+  25% {
+    opacity: 0.88;
+    transform: scale(0.72);
+  }
+  32%,
+  100% {
+    opacity: 0;
+    transform: scale(0.1);
+  }
+}
+@keyframes lightning {
+  0% {
+    opacity: 0;
+    clip-path: inset(0 0 100%);
+  }
+  1% {
+    opacity: 1;
+  }
+  4.5% {
+    opacity: 1;
+    clip-path: inset(0 0 48%);
+  }
+  6%,
+  10% {
+    opacity: 1;
+    clip-path: inset(0);
+  }
+  20%,
+  100% {
+    opacity: 0;
+    clip-path: inset(0);
+  }
+}
+@keyframes shock {
+  0%,
+  27% {
+    opacity: 0;
+    transform: scale(0.05);
+  }
+  30% {
+    opacity: 1;
+  }
+  44%,
+  100% {
+    opacity: 0;
+    transform: scale(2.65);
+  }
+}
+@keyframes mist {
+  0%,
+  35%,
+  79%,
+  100% {
+    opacity: 0;
+  }
+  52%,
+  64% {
+    opacity: 1;
+  }
+}
+@keyframes billow {
+  0%,
+  35% {
+    transform: translate(-50%, -50%) translate(var(--x), var(--y)) rotate(var(--a));
+  }
+  55%,
+  59% {
+    transform: translate(-50%, -50%) translate(var(--dx), var(--dy)) rotate(var(--a));
+  }
+  90%,
+  100% {
+    transform: translate(-50%, -50%) translate(var(--x), var(--y)) rotate(var(--a)) scale(1.12);
+  }
+}
+
+dialog.win-card {
+  width: min(94vw, 560px);
+}
+.win-card .sheet {
+  padding: 18px 22px 24px;
+}
+.win-card .sheet .close {
+  z-index: 1;
+}
+.win-picture {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  margin-bottom: 14px;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 2px solid #d7a85f;
+  background: #18284a;
+}
+.win-picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.win-picture svg {
+  width: 64px;
+  height: 64px;
+  color: var(--gold);
+}
+.win-card p {
+  margin: 4px 0 8px;
+}
+.win-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+.win-actions > * {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid #55719c;
+  border-radius: 14px;
+  background: #1c2e50;
+  color: #eef5ff;
+  font: 800 16px var(--round);
+  text-decoration: none;
+}
+.win-actions > *:hover {
+  background: #29426f;
+}
+.win-actions svg {
+  width: 18px;
+  height: 18px;
+}
+.sheet .plain {
+  margin-top: 14px;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: #ade9e6;
+  text-decoration: underline;
+}
+@media (max-height: 640px) {
+  .win-picture {
+    max-height: 38dvh;
+    margin-inline: auto;
+  }
+}

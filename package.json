@@ -1,0 +1,32 @@
+{
+  "name": "sagar",
+  "private": true,
+  "packageManager": "pnpm@10.28.2",
+  "engines": {
+    "node": ">=22.14"
+  },
+  "scripts": {
+    "lab": "node scripts/assets.mjs && node scripts/lab.mjs",
+    "prepareweb": "node scripts/assets.mjs",
+    "dev": "node scripts/assets.mjs && corepack pnpm --filter web dev",
+    "build": "node scripts/assets.mjs && tsx scripts/validate.ts && corepack pnpm --filter web build && corepack pnpm --filter voice build",
+    "lint": "biome lint .",
+    "format": "biome format --write .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "migrate": "tsx scripts/migrate.ts"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@playwright/test": "1.66.1",
+    "@types/node": "22.20.8",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "esbuild": "0.28.2",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

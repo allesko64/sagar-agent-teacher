@@ -1,0 +1,17 @@
+{
+  "files": {
+    "includes": [
+      "**",
+      "!!**/node_modules",
+      "!!**/.next",
+      "!!**/public/runtime",
+      "!!**/dist",
+      "!!**/test-results",
+      "!!**/.local",
+      "!!**/.pnpm-store",
+      "!!**/next-env.d.ts"
+    ]
+  },
+  "formatter": { "indentStyle": "space", "lineWidth": 105 },
+  "linter": { "rules": { "preset": "recommended", "a11y": { "useButtonType": "off" } } }
+}

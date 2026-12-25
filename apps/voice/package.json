@@ -1,0 +1,15 @@
+{
+  "name": "voice",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/agent.js start",
+    "dev": "tsx agent.ts dev"
+  },
+  "dependencies": {
+    "@livekit/agents": "1.12.1",
+    "@livekit/rtc-node": "1.2.4",
+    "livekit-server-sdk": "2.21.0"
+  }
+}

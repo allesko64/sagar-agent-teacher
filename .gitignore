@@ -1,0 +1,17 @@
+node_modules/
+.next/
+.env*
+!.env.example
+.vercel/
+.local/
+.pnpm-store/
+*.tsbuildinfo
+apps/web/next-env.d.ts
+dist/
+test-results/
+playwright-report/
+coverage/
+*.log
+apps/web/public/runtime/
+SAGAR_GAME_ARCHITECTURE.md 
+SAGAR_ROADMAP.md
