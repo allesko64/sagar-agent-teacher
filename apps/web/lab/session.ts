@@ -1,6 +1,6 @@
 import type { Draft } from "../server/service";
-import { exercises, version } from "./catalog";
-import { project, type World } from "./world";
+import { tasks, version } from "./catalog";
+
 export async function api(action: string, params: object = {}) {
   const res = await fetch("/api/lab", {
     method: "POST",
@@ -20,33 +20,48 @@ export class Notebook {
   active = "decision";
   owner = "guest";
   locale = "en";
-  world: World = project([]);
   notice = "";
   imports: string[] = [];
   saving = false;
   private queue = Promise.resolve(true);
   private timer?: ReturnType<typeof setTimeout>;
   constructor(public update: () => void) {}
+  offline() {
+    this.notice = "Offline practice. Progress stays on this device.";
+    this.hydrate({});
+  }
   async load() {
-    const data = await api("bootstrap");
+    this.hydrate(await api("bootstrap"));
+  }
+  private hydrate(data: { owner?: string; active?: string; locale?: string; drafts?: Draft[] }) {
     this.owner = data.owner ?? "guest";
     this.active = data.active ?? "decision";
     this.locale = data.locale ?? "en";
-    this.world = data.world ?? project([]);
-    if (this.active === "raid" && this.world.raid === "locked") this.active = "decision";
-    for (const t of exercises) {
+    if (!tasks.some((t) => t.id === this.active)) this.active = tasks[0].id;
+    for (const t of tasks) {
       const cloud: Draft = data.drafts?.find((d: Draft) => d.task === t.id) ?? {
         task: t.id,
         revision: 0,
         source: t.starter,
       };
-      const cached = localStorage.getItem(key(this.owner) + t.id);
-      const saved: BufferDraft | undefined = cached && JSON.parse(cached);
+      let saved: BufferDraft | undefined;
+      try {
+        const cached = JSON.parse(localStorage.getItem(key(this.owner) + t.id) ?? "null");
+        if (cached?.task === t.id && typeof cached.source === "string") saved = cached;
+      } catch {
+        /* Fall back to the saved server revision or starter. */
+      }
       this.files[t.id] =
         saved?.dirty && saved.source !== cloud.source
           ? { ...saved, conflict: saved.revision !== cloud.revision ? cloud : undefined }
           : { ...cloud, dirty: false };
-      if (data.owner) this.adopt(t.id);
+      if (data.owner) {
+        try {
+          this.adopt(t.id);
+        } catch {
+          this.notice = "Browser storage unavailable. Keep this tab open.";
+        }
+      }
     }
     this.update();
   }
@@ -63,7 +78,7 @@ export class Notebook {
     }
     if (typeof source !== "string") return;
     if (source !== d.source) {
-      if (d.revision || d.dirty || (task === "raid" && this.world.raid === "locked")) {
+      if (d.revision || d.dirty) {
         this.imports.push(task);
         return;
       }
@@ -75,21 +90,11 @@ export class Notebook {
     }
     localStorage.removeItem(key("guest") + task);
   }
-  async refresh() {
-    const data = await api("load");
-    if (data.owner === this.owner && data.world && data.world.revision >= this.world.revision)
-      this.world = data.world;
-    this.update();
-    return this.world;
-  }
   get signed() {
     return this.owner !== "guest";
   }
   get pending() {
     return this.signed && Object.values(this.files).some((d) => d.dirty);
-  }
-  get resultKey() {
-    return key(this.owner) + "check";
   }
   private cache(d: BufferDraft) {
     const k = key(this.owner) + d.task;

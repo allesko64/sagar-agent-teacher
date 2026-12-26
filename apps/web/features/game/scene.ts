@@ -1,6 +1,5 @@
 import * as Phaser from "phaser";
-import type { World } from "../../lab/world";
-import { art, facePoint, finaleMs, raidSpot, skyPeriodMs } from "./assets.config";
+import { art, skyPeriodMs } from "./assets.config";
 import { type CueKind, type GameBus, type Stamp, sameStamp } from "./bus";
 import { IslandCamera } from "./camera";
 import { createOcean } from "./ocean";
@@ -17,7 +16,7 @@ function seeded(seed: number) {
   };
 }
 class Island extends Phaser.Scene {
-  private view?: World;
+  private swimming = false;
   private motion: "full" | "reduced" = "reduced";
   private starfield!: ReturnType<typeof createStarfield>;
   private creature!: ReturnType<typeof turtle>;
@@ -32,13 +31,9 @@ class Island extends Phaser.Scene {
   private onTurtle = false;
   private root!: Phaser.GameObjects.Container;
   private sagar!: Phaser.GameObjects.Container;
-  private bug!: Phaser.GameObjects.Container;
   private cue?: { id: string; done: (outcome: "skipped" | "settled") => void };
   private zoom = 1;
   private celebrating = false;
-  private look = 0;
-  private wake = 1;
-  private sparks: Phaser.GameObjects.GameObject[] = [];
   private needsFrame = true;
   private stars: { dot: Phaser.GameObjects.Arc; speed: number; x: number; y: number; phase: number }[] =
     [];
@@ -50,9 +45,8 @@ class Island extends Phaser.Scene {
   }
   preload() {
     this.load.once("loaderror", this.assetFault, this);
-    this.load.spritesheet("village", art.village, { frameWidth: 627, frameHeight: 627 });
+    this.load.spritesheet("buildings", art.buildings, { frameWidth: 320, frameHeight: 320 });
     this.load.image("sagar", art.sagar);
-    this.load.spritesheet("tree", art.tree, { frameWidth: 627, frameHeight: 627 });
   }
   private assetFault() {
     this.bus.emit("scene.fault", { ...this.stamp, kind: "asset" });
@@ -87,25 +81,13 @@ class Island extends Phaser.Scene {
     this.root.add(this.sagar);
     this.creature = turtle(this, this.sagar);
     this.town = settlement(this, this.sagar);
-    this.bug = this.add.container(raidSpot.x, raidSpot.y, [
-      this.add.ellipse(0, 26, 97, 35, 0x301644, 0.3),
-      ...[-1, 1].flatMap((side) =>
-        [-15, 6, 24].map((y) => this.add.ellipse(side * 36, y, 36, 10, 0x291431).setAngle(side * y)),
-      ),
-      this.add.ellipse(0, 0, 88, 79, 0x511e38),
-      this.add.ellipse(0, -6, 79, 67, 0xf94952),
-      this.add.ellipse(0, 0, 68, 37, 0x231531),
-      ...[-1, 1].map((side) => this.add.ellipse(side * 14, -3, 18, 10, 0xffec91).setAngle(-side * 26)),
-    ]);
-    this.sagar.add(this.bug);
     const off = [
       this.bus.on("sea.input", (d) => {
         if (sameStamp(d, this.stamp) && this.atSea && this.input.enabled)
           this.ocean?.interact(d.input, this.motion === "reduced");
       }),
       this.bus.on("world.sync", (d) => {
-        if (sameStamp(d, this.stamp) && (!this.view || d.revision >= this.view.revision))
-          this.sync(d.view, d.village, d.moving);
+        if (sameStamp(d, this.stamp)) this.sync(d.village, d.moving);
       }),
       this.bus.on("map.control", (d) => {
         if (!sameStamp(d, this.stamp)) return;
@@ -189,7 +171,7 @@ class Island extends Phaser.Scene {
 
   update(_time: number, delta: number) {
     const still = this.motion === "reduced";
-    if (!this.view || document.hidden || !this.cameras.main.visible) return;
+    if (!this.locations.length || document.hidden || !this.cameras.main.visible) return;
     if (this.atSea && this.ocean) {
       const frame = this.ocean.render(delta, still);
       if (
@@ -202,7 +184,7 @@ class Island extends Phaser.Scene {
       }
       return;
     }
-    const swimming = this.view.stage === "swimming";
+    const swimming = this.swimming;
     if (!still) this.clock += Math.min(delta, 75) / 1000;
     const phase = this.clock;
     if (!still && this.input.enabled) {
@@ -231,9 +213,7 @@ class Island extends Phaser.Scene {
     this.needsFrame = false;
     const frame = this.cameraRig.step(delta, still);
     const scale = frame.scale * this.zoom;
-    // Lean toward Sagar's face during the finale.
-    const x = frame.x - (facePoint.x - 768) * 0.55 * this.look * scale,
-      y = frame.y - (facePoint.y - 512) * 0.55 * this.look * scale;
+    const { x, y } = frame;
     this.root.setPosition(x, y).setScale(scale);
     this.sagar.setPosition(
       -768 + (swimming && !still ? 7 * Math.sin(phase * 1.42) : 0),
@@ -253,9 +233,8 @@ class Island extends Phaser.Scene {
       this.lastFrame = projected;
       if (this.pointer) this.updateCursor(this.pointer);
     }
-    this.creature.update(phase, swimming, still, this.celebrating, this.wake);
+    this.creature.update(phase, swimming, still, this.celebrating, 1);
     this.town.update(still ? 0 : phase);
-    if (!this.celebrating) this.bug.y = raidSpot.y + (still ? 0 : 10 * Math.sin(phase * 5));
   }
   private fit() {
     const { width, height } = this.scale;
@@ -263,16 +242,15 @@ class Island extends Phaser.Scene {
     this.cameraRig.resize(width, height);
     this.needsFrame = true;
   }
-  private sync(view: World, village: Village, moving: boolean) {
+  private sync(village: Village, moving: boolean) {
     if (moving) this.starfield.effects.clear();
-    this.view = view;
-    this.locations = sites(view, village);
+    this.locations = sites(village);
+    this.swimming = this.locations.some((s) => s.phase === 3);
     this.town.sync(
       this.locations,
       this.input.enabled && this.motion === "full" && !document.hidden,
       moving,
     );
-    this.bug.visible = view.raid === "ready" && !moving;
     this.needsFrame = true;
   }
   private play(id: string, kind: CueKind, objectives?: string[]) {
@@ -284,103 +262,24 @@ class Island extends Phaser.Scene {
       this.tweens.killAll();
       this.town.settle();
       this.celebrating = false;
-      for (const spark of this.sparks.splice(0)) spark.destroy();
-      this.look = 0;
-      this.wake = 1;
       this.zoom = 1;
-      this.bug
-        .setAngle(0)
-        .setPosition(raidSpot.x, raidSpot.y)
-        .setAlpha(1)
-        .setVisible(this.view?.raid === "ready");
       this.needsFrame = true;
       this.bus.emit("cue.finished", { ...this.stamp, cueId: id, outcome });
     };
     this.cue = { id, done };
-    if (this.motion === "reduced" || document.hidden || kind === "fail") return done("settled");
+    if (this.motion === "reduced" || document.hidden) return done("settled");
     this.cameraRig.control({ kind: "reset" }, this.locations);
     this.celebrating = true;
-    if (kind === "raid") this.finale();
-    else
-      this.tweens.add({
-        targets: this,
-        zoom: 1.15,
-        duration: 420,
-        ease: "Sine.easeInOut",
-        hold: 810,
-        yoyo: true,
-      });
-    if (kind === "build" || kind === "task") {
-      this.town.celebrate(objectives);
-    } else {
-      this.bug.visible = true;
-      this.tweens.add({
-        targets: this.bug,
-        x: 1570,
-        y: 50,
-        angle: 370,
-        alpha: 0,
-        duration: 790,
-        ease: "Quad.easeIn",
-      });
-    }
-    this.time.delayedCall(kind === "raid" ? finaleMs.total : 1680, () => done("settled"));
-  }
-  private finale() {
-    const { light, wake, total } = finaleMs;
-    this.wake = 0;
-    this.tweens.chain({
+    this.tweens.add({
       targets: this,
-      tweens: [
-        { zoom: 1.34, look: 1, duration: 900, delay: light, ease: "Sine.easeInOut" },
-        { zoom: 1, look: 0, duration: 800, delay: total - light - 1800, ease: "Sine.easeInOut" },
-      ],
+      zoom: 1.15,
+      duration: 420,
+      ease: "Sine.easeInOut",
+      hold: 810,
+      yoyo: true,
     });
-    this.tweens.add({ targets: this, wake: 1, duration: 620, delay: wake, ease: "Quad.easeOut" });
-    // Workshop, Heart Core, then Sagar.
-    const [start = raidSpot, ...rest] = ["workshop", "core"].flatMap((id) => {
-      const site = this.locations.find((s) => s.id === id);
-      return site ? [{ x: site.x, y: site.center }] : [];
-    });
-    const orb = this.add.container(start.x, start.y, [
-      this.add.circle(0, 0, 40, 0xffd35c, 0.28).setBlendMode("ADD"),
-      this.add.circle(0, 0, 21, 0xffefa8, 0.6),
-      this.add.circle(0, 0, 10, 0xffffff),
-    ]);
-    orb.setAlpha(0);
-    this.sagar.add(orb);
-    this.sparks.push(orb);
-    const leg = (wake - light) / (rest.length + 1);
-    this.tweens.add({ targets: orb, alpha: 1, duration: 160, delay: light - 160 });
-    this.tweens.chain({
-      targets: orb,
-      tweens: [...rest, facePoint].map(({ x, y }, i) => ({
-        x,
-        y,
-        duration: leg,
-        delay: i ? 0 : light,
-        ease: "Sine.easeInOut",
-      })),
-    });
-    this.tweens.add({ targets: orb, alpha: 0, scale: 3.2, duration: 380, delay: wake });
-    for (let i = 0; i < 18; i++) {
-      const angle = (i / 18) * Math.PI * 2;
-      const spark = this.add
-        .star(facePoint.x, facePoint.y, 4, 5, 15, i % 3 ? 0xffdc75 : 0x9ff7ff)
-        .setAlpha(0);
-      this.sagar.add(spark);
-      this.sparks.push(spark);
-      this.tweens.add({
-        targets: spark,
-        x: facePoint.x + Math.cos(angle) * (190 + (i % 3) * 55),
-        y: facePoint.y + Math.sin(angle) * (150 + (i % 3) * 45),
-        angle: 200,
-        alpha: { from: 1, to: 0 },
-        duration: 1150,
-        delay: wake + 60,
-        ease: "Quad.easeOut",
-      });
-    }
+    if (kind === "build") this.town.celebrate(objectives);
+    this.time.delayedCall(1680, () => done("settled"));
   }
 }
 export function boot(host: HTMLElement, bus: GameBus, stamp: Stamp) {

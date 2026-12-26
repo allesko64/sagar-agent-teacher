@@ -1,34 +1,74 @@
-import type { World } from "../../lab/world";
-import { type Landmark, landmarks, plots } from "./assets.config";
+import { type Landmark, plots } from "./assets.config";
+import { designs, frame, journey, type Progress, stages, validProgress } from "./journey";
+import { volumes } from "./library";
 
-export type Village = { camp: boolean; order: (Landmark | null)[] };
-export function emptyVillage(): Village {
-  return { camp: false, order: plots.map((_, i) => landmarks[i]?.id ?? null) };
+export type Village = { active: number; order: Landmark[]; books: Progress[] };
+export const landmark = (chapter: number): Landmark => `chapter-${chapter + 1}`;
+export function emptyVillage(active = 0): Village {
+  return {
+    active,
+    order: volumes.map((_, i) => landmark(i)),
+    books: volumes.map(() => ({ design: null, step: 0 })),
+  };
 }
-export function restoreVillage(owner: string): Village {
+const key = (owner: string) => "sagar:construction:v1:" + owner;
+export function restoreVillage(owner: string, active = 0): Village {
+  const original = emptyVillage(active);
   try {
-    const v = JSON.parse(localStorage.getItem("sagar:village:" + owner) ?? "null");
+    const data = JSON.parse(localStorage.getItem(key(owner)) ?? "null");
     if (
-      Array.isArray(v?.order) &&
-      v.order.length <= plots.length &&
-      v.order.filter((id: unknown) => id !== null).length === landmarks.length &&
-      landmarks.every((l) => v.order.includes(l.id))
+      Array.isArray(data?.order) &&
+      data.order.length === plots.length &&
+      original.order.every((id) => data.order.includes(id))
     )
-      return { camp: v.camp === true, order: plots.map((_, i) => v.order[i] ?? null) };
+      original.order = data.order;
+    if (Array.isArray(data?.books))
+      original.books = original.books.map((p, i) =>
+        volumes[i].path && validProgress(data.books[i]) ? data.books[i] : p,
+      );
   } catch {
-    /* Corrupt or unavailable storage. Progress still comes from World. */
+    /* Keep the default empty shell. */
   }
-  return emptyVillage();
+  return original;
 }
-// A guest who signs in keeps the island they arranged, unless the account already has one.
+export function saveVillage(owner: string, { order, books }: Village) {
+  try {
+    localStorage.setItem(key(owner), JSON.stringify({ order, books }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+export const draftFile = (chapter: number, round: number) =>
+  `chapter-${chapter + 1}-round-${round + 1}.js`;
+export const draftKey = (owner: string, file: string) => `sagar:draft:${owner}:${file}`;
+// Claim a guest save once, and only after it has been stored under the signed-in profile.
 export function carryVillage(owner: string) {
   try {
-    const guest = localStorage.getItem("sagar:village:guest");
-    if (guest && !localStorage.getItem("sagar:village:" + owner))
-      localStorage.setItem("sagar:village:" + owner, guest);
+    if (owner === "guest" || localStorage.getItem(key(owner)) || !localStorage.getItem(key("guest")))
+      return;
+    const village = restoreVillage("guest");
+    if (!saveVillage(owner, village)) return;
+    localStorage.removeItem(key("guest"));
+    for (const [chapter, book] of village.books.entries()) {
+      if (book.design === null) continue;
+      for (const i of stages.keys()) {
+        const file = draftFile(chapter, i);
+        const guest = draftKey("guest", file);
+        const target = draftKey(owner, file);
+        const draft = localStorage.getItem(guest);
+        if (draft === null || localStorage.getItem(target) !== null) continue;
+        localStorage.setItem(target, draft);
+        localStorage.removeItem(guest);
+      }
+    }
   } catch {
-    /* The default layout is still playable. */
+    /* A failed transfer leaves the original draft in place. */
   }
+}
+export function updateBook(v: Village, progress: Progress): Village {
+  if (!volumes[v.active]?.path || !validProgress(progress)) return v;
+  return { ...v, books: v.books.map((p, i) => (i === v.active ? progress : p)) };
 }
 export function swapPlots(v: Village, a: Landmark, b: Landmark | number): Village {
   const from = v.order.indexOf(a),
@@ -38,28 +78,33 @@ export function swapPlots(v: Village, a: Landmark, b: Landmark | number): Villag
   [order[from], order[to]] = [order[to], order[from]];
   return { ...v, order };
 }
-export function sites(world: World, layout: Village) {
-  return landmarks.map((l) => {
-    const plot = layout.order.indexOf(l.id);
-    const built = l.task ? world.completed.includes(l.task) : layout.camp || world.passed > 0;
-    const powered = l.id === "workshop" && world.workshop === "powered";
-    const size = powered ? 294 : l.size;
+
+export function sites(layout: Village) {
+  return layout.books.map((p, i) => {
+    const id = landmark(i),
+      plot = layout.order.indexOf(id);
     const { x, y, u, v } = plots[plot];
-    const texture: "tree" | "village" = l.id === "tree" ? "tree" : "village";
-    const frame = powered ? 0 : l.frame;
+    const { phase, action, next } = journey(p);
+    const size = plot === 8 ? 208 : 262;
+    const built = phase > 0;
     return {
-      ...l,
-      texture,
-      frame,
+      id,
+      chapter: i,
+      active: i === layout.active,
+      phase,
+      action,
+      next,
+      label: p.design === null ? "Empty plot" : designs[p.design],
+      texture: "buildings",
+      frame: built ? frame(p.design ?? 0, phase) : 0,
       plot,
       x,
       y,
       u,
       v,
       built,
-      powered,
       size,
-      center: built ? y - size * 0.23 : y,
+      center: built ? y - size * (phase === 1 ? 0.14 : 0.29) : y,
     };
   });
 }

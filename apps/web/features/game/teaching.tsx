@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { art } from "./assets.config";
+import { buildActions } from "./journey";
 import { useRecording } from "./use-recording";
 
 const meterBars = Array.from({ length: 31 }, (_, i) => i - 15);
@@ -133,7 +134,7 @@ function Playback({
   );
 }
 
-function Recorder() {
+function Recorder({ finish, round }: { finish: () => void; round: number }) {
   const { state, record, stop, discard } = useRecording();
   const live = state.phase === "recording";
   const waiting = state.phase === "requesting" || state.phase === "finishing";
@@ -142,7 +143,12 @@ function Recorder() {
     <section className="voice-recorder" aria-label="Voice practice" data-phase={state.phase}>
       <div className="voice-center">
         {state.phase === "review" ? (
-          <Playback take={state.take} retry={record} discard={discard} />
+          <>
+            <Playback take={state.take} retry={record} discard={discard} />
+            <button className="gold confirm-take" onClick={finish}>
+              {buildActions[round]}
+            </button>
+          </>
         ) : (
           <>
             <button
@@ -180,11 +186,15 @@ function Recorder() {
 }
 
 export function Teaching({
-  ready,
+  title,
+  round,
+  finish,
   close,
   workshop,
 }: {
-  ready: boolean;
+  title: string;
+  round: number;
+  finish: () => void;
   close: () => void;
   workshop: () => void;
 }) {
@@ -200,9 +210,9 @@ export function Teaching({
         <button className="lab-icon" onClick={close} aria-label="Back to ocean" title="Back to ocean">
           <ArrowLeft />
         </button>
-        <span className="pace">Voice practice</span>
+        <span className="pace">Round {round + 1} of 3</span>
         <span className="crumb">
-          Sagar <ChevronRight />
+          {title} <ChevronRight />
         </span>
         <h1 className="chapter-heading" id="teach-title">
           Teach Bittu
@@ -219,20 +229,19 @@ export function Teaching({
             style={{ backgroundImage: `url(${art.bittu})` }}
           />
           <div className="voice-prompt">
-            <h2>{ready ? "When should I stop?" : "What’s a loop?"}</h2>
+            <h2>How does your code work?</h2>
             <p>
-              {ready
-                ? "I’m allowed three steps. I’ve taken three, but I still need an answer. What should I do?"
-                : "I want to swim around the reef three times. How could a loop help me?"}
+              Talk me through round {round + 1} of {title}. Use an example to explain your idea.
             </p>
+            <small>Preview · Your recording isn’t graded.</small>
           </div>
-          <button className="voice-workshop" onClick={workshop} aria-label="Open Workshop">
+          <button className="voice-workshop" onClick={workshop} aria-label="Open coding lab">
             <BookOpen />
-            Open Workshop
+            Open coding lab
             <ArrowUpRight />
           </button>
         </section>
-        <Recorder />
+        <Recorder round={round} finish={finish} />
       </div>
     </dialog>
   );

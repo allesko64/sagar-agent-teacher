@@ -1,0 +1,137 @@
+/* One continuous sky bridges the binding and the live world, even on a slow route. */
+.chapter-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #071630;
+  pointer-events: auto;
+}
+.chapter-sky {
+  position: absolute;
+  inset: 0;
+  background: center / cover;
+  animation: chapter-drift 8s ease-in-out alternate infinite;
+}
+.chapter-veil span {
+  position: relative;
+  font: 800 21px var(--round);
+  color: var(--gold);
+  text-shadow: 0 2px 10px #071630;
+  opacity: 0;
+  transition: opacity 0.16s;
+}
+[data-phase="hold"] .chapter-veil span {
+  opacity: 1;
+  transition-delay: 0.8s;
+}
+@keyframes chapter-drift {
+  to {
+    transform: scale(1.12);
+  }
+}
+
+/* The iris expands from the illustration, then contracts into it on return. */
+.chapter-stage[data-phase="leave"] {
+  --direction: normal;
+  --shelf-time: 760ms;
+  --world-time: 360ms;
+}
+.chapter-stage[data-phase="enter"] {
+  --direction: reverse;
+  --shelf-time: 600ms;
+  --world-time: 480ms;
+}
+.chapter-stage[data-page="shelf"]:is([data-phase="leave"], [data-phase="enter"]) {
+  --turn: var(--shelf-time);
+
+  & .chapter-veil {
+    animation: book-iris var(--turn) var(--direction) both;
+  }
+  & .chapter-sky::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 10% 0.5%, #fff9d2, transparent),
+      radial-gradient(ellipse 0.35% 12%, #fff9d2, transparent),
+      radial-gradient(circle closest-side, #fff8d8, #f9b84399 8%, transparent 48%);
+    animation: foil-light var(--turn) var(--direction) both;
+  }
+  & .volume[aria-current] {
+    animation: book-lift var(--turn) cubic-bezier(0.42, 0, 0.7, 0.62) var(--direction) both;
+  }
+  & :is(.library-title, .library-footer, .library-utilities) {
+    animation: shelf-fade var(--turn) var(--direction) both;
+  }
+}
+@keyframes shelf-fade {
+  36%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes foil-light {
+  0%,
+  16%,
+  85%,
+  100% {
+    opacity: 0;
+  }
+  38% {
+    opacity: 1;
+  }
+}
+@keyframes book-iris {
+  0%,
+  12% {
+    opacity: 0;
+    clip-path: circle(0%);
+    animation-timing-function: cubic-bezier(0.56, 0, 0.8, 0.5);
+  }
+  44% {
+    opacity: 1;
+    clip-path: circle(13%);
+    animation-timing-function: cubic-bezier(0.25, 0.26, 0.6, 1);
+  }
+  100% {
+    opacity: 1;
+    clip-path: circle(72%);
+  }
+}
+@keyframes book-lift {
+  to {
+    transform: translate(-50%, 4%) rotate(0deg) scale(2.2);
+  }
+}
+
+.chapter-stage[data-page="world"] {
+  --turn: var(--world-time);
+}
+.chapter-stage[data-page="world"]:is([data-phase="leave"], [data-phase="enter"]) .chapter-veil {
+  animation: sky-fade var(--turn) ease-in-out var(--direction) both;
+}
+[data-page="world"][data-phase="leave"] main {
+  animation: leave-world var(--turn) ease-in-out both;
+}
+[data-page="world"][data-phase="enter"] main {
+  animation: enter-world var(--turn) ease-out both;
+}
+@keyframes sky-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes leave-world {
+  to {
+    transform: scale(0.9);
+    opacity: 0;
+  }
+}
+@keyframes enter-world {
+  from {
+    transform: scale(1.07);
+  }
+}

@@ -87,12 +87,12 @@ function solve(limit) {
 ];
 export const raid: Task = {
   id: "raid",
-  file: "raid.js",
-  title: "Raid · repair the stop",
+  file: "fix-loop.js",
+  title: "Fix the loop",
   type: "loop",
   requires: [],
-  goal: 'A raid bug broke the stopping condition. Same contract as 03-loop.js: never call chat more than limit times. Return the final text, "invalid", "failed" or "limit".',
-  starter: `// The raid bug changed one condition. The agent now asks the model once too often.
+  goal: 'The agent takes one extra step. Fix the loop so it never calls chat more than limit times. Return the final text, "invalid", "failed" or "limit".',
+  starter: `// The agent asks the model once too often. Fix the stopping condition.
 // chat(history) and tool(reply) work exactly as in 03-loop.js.
 function solve(limit) {
   const history = []
@@ -119,7 +119,11 @@ function solve(limit) {
   ],
 };
 export const exercises = [...tasks, raid];
+export function teachingQuestion(ready: boolean) {
+  return ready ? "When should a loop stop?" : "What is a loop?";
+}
 export const chapter = {
+  title: "AI Agents",
   lab: "kurma",
   id: version,
   primer:

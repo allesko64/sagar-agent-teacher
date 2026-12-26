@@ -9,9 +9,11 @@
   },
   "dependencies": {
     "@electric-sql/pglite": "0.6.4",
+    "@fontsource/amita": "6.0.0",
     "@fontsource/baloo-2": "5.3.1",
     "@fontsource/lilita-one": "5.3.1",
     "@fontsource/nunito": "5.3.1",
+    "@fontsource/yuji-syuku": "6.0.0",
     "@jitl/quickjs-singlefile-cjs-release-sync": "0.32.0",
     "@monaco-editor/react": "4.7.0",
     "@neon/auth": "0.9.0",

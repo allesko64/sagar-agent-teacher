@@ -8,8 +8,11 @@ test.use({
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
 async function enter(page: Page) {
-  await page.goto("/");
-  await button(page, "Visit Bittu").click();
+  await page.goto("/play");
+  await button(page, "Buildings").click();
+  await button(page, "Choose Palace").click();
+  const code = button(page, "Code");
+  if (await code.isVisible()) await code.click();
   await button(page, "Teach Bittu").click();
   await expect(page.getByRole("dialog")).toContainText("Any language");
 }
@@ -61,6 +64,8 @@ test("practice records locally, plays back, deletes and releases the microphone"
   await page.keyboard.press("Escape");
   await expect(root).toHaveAttribute("data-mic", "ended");
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  // Restore the steady ocean before targeting the floating chalkboard again.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await button(page, "Teach Bittu").click();
   await expect(button(page, "Start recording")).toBeVisible();
   await expect(take).toHaveCount(0);

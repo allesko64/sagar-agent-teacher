@@ -2,8 +2,8 @@ import { expect, test } from "@playwright/test";
 
 test.use({ hasTouch: true, viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
 
-test("rewards sit above the journal and help follows the current island", async ({ page }) => {
-  await page.goto("/");
+test("rewards sit above buildings and help explains the loop in both worlds", async ({ page }) => {
+  await page.goto("/play");
   await expect(page.locator(".world")).toHaveAttribute("data-ready", "true");
   const help = page.getByRole("button", { name: "How to play" });
   const guide = page.getByRole("dialog");
@@ -13,28 +13,28 @@ test("rewards sit above the journal and help follows the current island", async 
   ]) {
     await page.setViewportSize(viewport);
     const hud = await page.locator(".hud").boundingBox();
-    const journal = await page.getByRole("button", { name: "Journal" }).boundingBox();
+    const journal = await page.getByRole("button", { name: "Buildings" }).boundingBox();
     if (!hud || !journal) throw Error("Missing rewards or journal");
     expect(hud.y + hud.height).toBeLessThan(journal.y);
     expect(Math.abs(hud.x - journal.x)).toBeLessThan(12);
     await help.tap();
-    await expect(guide).toHaveAccessibleName("Sagar’s island");
+    await expect(guide).toHaveAccessibleName("How to play");
     await expect(guide).toContainText("10 XP and 5 coins");
-    await expect(guide.getByText("Visit Bittu", { exact: true })).toBeInViewport();
+    await expect(guide.getByText("Teach Bittu", { exact: true })).toBeInViewport();
     await page.keyboard.press("Escape");
     await expect(guide).toHaveCount(0);
   }
   await page.getByRole("button", { name: "Visit Bittu" }).tap();
   await help.tap();
-  await expect(guide).toHaveAccessibleName("Bittu’s ocean");
-  await expect(guide).toContainText("speak in any language");
+  await expect(guide).toHaveAccessibleName("How to play");
+  await expect(guide).toContainText("in any language");
   await guide.getByRole("button", { name: "Close" }).tap();
   await expect(page.getByRole("button", { name: "Teach Bittu" })).toBeVisible();
 });
 
 test("the grab cursor follows Sagar's silhouette as the map moves", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.goto("/");
+  await page.goto("/play");
   await expect(page.locator(".world")).toHaveAttribute("data-ready", "true");
   const cursor = async (x: number, y: number, expected: string) => {
     await page.mouse.move(x, y);
@@ -69,7 +69,7 @@ test("the grab cursor follows Sagar's silhouette as the map moves", async ({ pag
 test("sky taps draw and fade without stealing map gestures or changing progress", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto("/");
+  await page.goto("/play");
   await expect(page.locator(".world")).toHaveAttribute("data-ready", "true");
   await page.getByRole("button", { name: "Mute sound" }).click();
   const canvas = page.locator(".world canvas");
@@ -98,9 +98,12 @@ test("sky taps draw and fade without stealing map gestures or changing progress"
   await expect.poll(() => pixel(101, 646)).toEqual(link);
   await page.getByRole("button", { name: "Reset view" }).click();
   await page.locator(".launch").tap();
+  await page.getByRole("button", { name: "Choose Palace" }).tap();
+  await page.getByRole("button", { name: "Back to Sagar" }).tap();
+  await page.getByRole("button", { name: "Settings" }).tap();
   await page.getByRole("button", { name: "Move building" }).tap();
   await page.touchscreen.tap(59, 621);
-  await expect(page.locator(".plot.moving")).toHaveCount(8);
+  await expect(page.locator(".plot.moving")).toHaveCount(9);
   await expect.poll(() => pixel(59, 621)).toEqual(before);
   await expect(page.locator(".hud")).toHaveText("0 XP0 coins");
   await expect(canvas).toHaveCount(1);

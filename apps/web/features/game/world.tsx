@@ -1,8 +1,8 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { World } from "../../lab/world";
 import { framing, type Landmark } from "./assets.config";
 import { type CueKind, createBus, type MapInput, type Stamp, sameStamp, type Target } from "./bus";
+import { useChapterTransition } from "./chapter-transition";
 import Plots from "./plots";
 import { SeaControls } from "./sea-controls";
 import type { Effects } from "./sound";
@@ -12,7 +12,6 @@ let teardown: Promise<void> = Promise.resolve();
 let generations = 0;
 export default function WorldView({
   session,
-  world,
   cue,
   open,
   enabled,
@@ -34,7 +33,6 @@ export default function WorldView({
   learned: boolean;
   sound: Effects;
   session: string;
-  world: World;
   cue?: Cue;
   enabled: boolean;
   village: Village;
@@ -46,7 +44,7 @@ export default function WorldView({
   open: (target: Target) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
-  const latest = useRef({ world, open, enabled, village, focus, lab, moving, ocean });
+  const latest = useRef({ open, enabled, village, focus, lab, moving, ocean });
   const stamp = useRef<Stamp>({ session, generation: 0 });
   const [bus] = useState(createBus);
   const markers = useRef<HTMLDivElement>(null);
@@ -67,8 +65,12 @@ export default function WorldView({
   }, [paint]);
   const [ready, setReady] = useState(false);
   const [fault, setFault] = useState(false);
+  const { reveal } = useChapterTransition();
   useEffect(() => {
-    latest.current = { world, open, enabled, village, focus, lab, moving, ocean };
+    if (ready || fault) reveal?.();
+  }, [ready, fault, reveal]);
+  useEffect(() => {
+    latest.current = { open, enabled, village, focus, lab, moving, ocean };
   });
   useEffect(() => {
     const mine = { session, generation: ++generations };
@@ -95,11 +97,8 @@ export default function WorldView({
         if (!sameStamp(d, mine)) return;
         setReady(true);
         policy();
-        const view = latest.current.world;
         bus.emit("world.sync", {
           ...mine,
-          revision: view.revision,
-          view,
           village: latest.current.village,
           moving: !!latest.current.moving,
         });
@@ -147,12 +146,10 @@ export default function WorldView({
   useEffect(() => {
     bus.emit("world.sync", {
       ...stamp.current,
-      revision: world.revision,
-      view: world,
       village,
       moving: !!moving,
     });
-  }, [bus, world, village, moving]);
+  }, [bus, village, moving]);
   useEffect(() => {
     send({ kind: "hover" });
     send({ kind: "focus", target: lab || ocean ? undefined : focus });
@@ -193,8 +190,7 @@ export default function WorldView({
         ) : (
           <Plots
             markers={markers}
-            sites={sites(world, village)}
-            world={world}
+            sites={sites(village)}
             send={send}
             choose={open}
             moving={moving}

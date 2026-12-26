@@ -1,0 +1,365 @@
+.chapter-modal {
+  width: min(92vw, 480px);
+  --aqua: #8aeadc;
+  --fog: #bbcce0;
+}
+.chapter-modal.gallery {
+  width: min(94vw, 692px);
+}
+.chapter-modal .sheet {
+  max-height: min(91dvh, 900px);
+  padding: clamp(22px, 3.3vh, 32px) clamp(16px, 3vw, 32px) 30px;
+  background:
+    radial-gradient(ellipse at 50% -16%, #31567d, transparent 65%),
+    linear-gradient(150deg, #132742, #0b1630);
+  border: 1px solid #dba859;
+  box-shadow:
+    inset 0 0 0 4px #0e1d38,
+    inset 0 0 0 5px #eaca852b,
+    0 10px 36px #0006;
+}
+.chapter-modal h2,
+.design-names strong {
+  font:
+    400 clamp(26px, 3.2vw, 35px) / 1.05 "Lilita One",
+    var(--round);
+  margin: 8px 26px 14px;
+  text-wrap: balance;
+  text-shadow: 0 3px 0 #08142e;
+}
+.chapter-kicker {
+  margin: 0 32px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold);
+  font-size: 11px;
+  font-weight: 800;
+}
+.chapter-modal .close {
+  right: 15px;
+  top: 15px;
+}
+.chapter-modal .round {
+  width: 36px;
+  height: 36px;
+  min-height: 0;
+  padding: 6px;
+  justify-content: center;
+}
+:where(.chapter-modal .round) svg {
+  width: 18px;
+}
+.chapter-modal .gold,
+.bench .confirm-take {
+  font: 800 19px / 1.05 var(--round);
+  padding: 13px 20px;
+  max-width: 330px;
+  min-height: 46px;
+  margin-top: 16px;
+}
+:where(.chapter-modal .gold) svg {
+  width: 19px;
+}
+.structure {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  background-size: 300% 900%;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 5px 4px #050d1f66);
+}
+.design-names {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 8px auto 0;
+  width: min(100%, 330px);
+}
+.design-names strong {
+  font-size: 24px;
+  color: var(--gold);
+  margin: 0;
+}
+.design-preview {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 4%;
+  isolation: isolate;
+  margin: 4px auto 18px;
+  color: #cfe2f8;
+  font:
+    800 clamp(11px, 1.6vw, 15px) / 1.15 Nunito,
+    sans-serif;
+}
+.design-preview > div {
+  position: relative;
+}
+.design-preview > div:before {
+  content: "";
+  position: absolute;
+  inset: 0 0 15%;
+  background: radial-gradient(ellipse 66% 56% at 50% 60%, #f9ca602e, transparent);
+  z-index: -1;
+}
+.design-preview > div:not(:last-child):after {
+  content: "";
+  position: absolute;
+  right: -11%;
+  top: 56%;
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  border: solid var(--gold);
+  border-width: 2px 2px 0 0;
+}
+.design-preview .structure {
+  max-width: min(100%, 25vh);
+  margin: 0 auto 8px;
+}
+.design-preview > div:last-child {
+  color: var(--gold);
+}
+.blueprints {
+  min-inline-size: 0;
+  border: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 6px;
+}
+.blueprints button {
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  padding: 3px 2px 5px;
+  background: #06142bb8;
+  border: 1px solid #344d6b;
+}
+.blueprints button[aria-pressed="true"] {
+  background: #93632959;
+  border-color: var(--gold);
+  box-shadow:
+    inset 0 0 0 1px #ffc76b,
+    0 0 15px #ffdc7426;
+}
+.design-note {
+  color: var(--fog);
+  font-size: 14px;
+  line-height: 1.35;
+  margin: 18px 0 0;
+  text-wrap: balance;
+}
+.change-design,
+.review-round {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  background: #0a182c80;
+  color: var(--gold);
+  font-size: 15px;
+  border: 1px solid #7285a562;
+  border-radius: 22px;
+  padding: 6px 12px;
+  min-height: 0;
+}
+.change-design svg,
+.round-steps svg,
+.review-round svg {
+  width: 16px;
+  height: 16px;
+}
+.stage-road {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0 0;
+  display: grid;
+  gap: 9px;
+  text-align: left;
+}
+.stage-road li {
+  display: grid;
+  grid-template-columns: 23% minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  border-radius: 18px;
+  padding: 3px 14px 7px 5px;
+  border: 1px solid #6688ae42;
+  background: #0b192fcc;
+  font: 800 19px / 1.2 var(--round);
+}
+.stage-road [data-state="active"] {
+  border-color: #ffcc75a6;
+  background: linear-gradient(110deg, #59453273, #24344e);
+}
+.stage-road [data-state="done"] {
+  border-color: #478b84;
+  background: #183b49;
+}
+.stage-road [data-state="pending"] {
+  color: var(--fog);
+}
+.stage-road [data-state="pending"] .structure {
+  filter: grayscale(0.52);
+  opacity: 0.64;
+}
+.stage-road > :where(li) > svg {
+  width: 16px;
+  color: #95a9c9;
+}
+.stage-art {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  color: var(--gold);
+  max-height: 12dvh;
+}
+.round-steps {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #a7bdd6;
+  font:
+    800 14px / 1.1 Nunito,
+    sans-serif;
+  margin-top: 5px;
+}
+.round-steps span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.round-steps [data-progress="next"],
+.now {
+  color: var(--gold);
+}
+.round-steps [data-progress="done"] {
+  color: var(--aqua);
+}
+.now {
+  font-size: 14px;
+}
+.review-round {
+  padding: 8px;
+}
+.chapter-options {
+  display: grid;
+  gap: 8px;
+  margin-top: 20px;
+}
+.chapter-options :is(button, label),
+.chapter-guide p {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font:
+    800 16px / 1.3 Nunito,
+    sans-serif;
+  color: #fff5df;
+  padding: 13px;
+  background: #09182c9c;
+  border: 1px solid #54668480;
+  border-radius: 14px;
+  text-align: left;
+}
+.chapter-options svg,
+.chapter-guide svg {
+  flex: none;
+  width: 21px;
+  color: var(--gold);
+}
+.chapter-options :is(b, select) {
+  margin-left: auto;
+  color: var(--gold);
+}
+.chapter-options select {
+  padding: 5px;
+  border-radius: 8px;
+  background: #182641;
+}
+.chapter-guide p {
+  font-weight: 600;
+  color: #d3e1f3;
+  margin: 8px 0;
+}
+.chapter-guide strong {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--gold);
+}
+.bench.teaching .confirm-take,
+.bench.teaching .confirm-take:hover {
+  background: linear-gradient(#ffe69c, #ffb22c);
+  border: 2px solid #ffeab0;
+  color: #46260f;
+  padding: 12px 20px;
+  margin-top: 18px;
+  border-radius: 22px;
+}
+.voice-prompt small {
+  display: block;
+  font-size: 14px;
+  margin-top: 12px;
+  color: #b3cce1;
+  letter-spacing: normal;
+  text-transform: none;
+}
+@media (max-width: 540px) {
+  .blueprints {
+    grid-template-columns: repeat(5, 1fr);
+  }
+  .design-preview {
+    gap: 6%;
+    min-height: 0;
+  }
+  .design-preview > div > span:last-child {
+    display: grid;
+    align-items: center;
+    height: 2.3em;
+  }
+  .design-preview > div:not(:last-child):after {
+    right: -13%;
+    top: 42%;
+    width: 5px;
+    height: 5px;
+  }
+  .stage-road li {
+    font-size: 16px;
+    gap: 7px;
+    padding-right: 8px;
+  }
+  .round-steps {
+    font-size: 12px;
+    gap: 7px;
+  }
+  .round-steps svg {
+    width: 13px;
+  }
+  .chapter-modal .sheet {
+    padding-inline: 14px;
+  }
+  .chapter-options :is(button, label),
+  .chapter-guide p {
+    font-size: 14px;
+    gap: 8px;
+    padding: 10px;
+  }
+  .design-note {
+    font-size: 13px;
+  }
+}
+@media (max-height: 550px) {
+  .stage-art {
+    max-height: none;
+  }
+  .stage-road li {
+    grid-template-columns: 60px 1fr auto;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .design-preview .structure {
+    animation: rise 0.25s ease-out;
+  }
+}

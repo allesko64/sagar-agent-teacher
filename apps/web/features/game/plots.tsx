@@ -1,8 +1,8 @@
-import { ArrowLeftRight, Hammer, LockKeyhole, Play, Scan, X } from "lucide-react";
+import { ArrowLeftRight, Check, Hammer, Mic, Play, Scan, X } from "lucide-react";
 import { type RefObject, useEffect, useRef } from "react";
-import type { World } from "../../lab/world";
-import { type Landmark, plots, raidSpot } from "./assets.config";
+import { type Landmark, plots } from "./assets.config";
 import type { MapInput, Target } from "./bus";
+import { volumes } from "./library";
 import type { Site } from "./village";
 
 type Command = (input: MapInput) => void;
@@ -103,7 +103,6 @@ function useExplore(send: Command, placing: boolean) {
 export default function Plots({
   markers,
   sites,
-  world,
   send,
   choose,
   moving,
@@ -112,7 +111,6 @@ export default function Plots({
 }: {
   markers: RefObject<HTMLDivElement | null>;
   sites: Site[];
-  world: World;
   send: Command;
   choose: (id: Target) => void;
   moving?: Landmark;
@@ -120,10 +118,10 @@ export default function Plots({
   place: (plot: number) => void;
 }) {
   const explorer = useExplore(send, !!moving);
-  const started = sites.some((s) => s.built);
+  const visible = sites.filter((s) => s.active || s.built);
   useEffect(() => {
     const esc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && !(e.target instanceof Element && e.target.closest("dialog"))) {
         if (moving) cancel();
         else send({ kind: "reset" });
       }
@@ -137,7 +135,7 @@ export default function Plots({
         <div className="markers" ref={markers}>
           {moving &&
             plots.map((plot, i) =>
-              sites.some((s) => s.plot === i) ? null : (
+              visible.some((s) => s.plot === i) ? null : (
                 <button
                   key={plot.name}
                   className="plot moving vacant"
@@ -152,33 +150,21 @@ export default function Plots({
                 </button>
               ),
             )}
-          {sites.map((site) => {
-            const workshop = site.id === "workshop";
-            if (!started && !workshop) return null;
-            const locked = !workshop && !site.built;
+          {visible.map((site) => {
             const label = moving
               ? site.id === moving
                 ? "Cancel move"
                 : "Move to " + site.label
-              : workshop
-                ? site.built
-                  ? "Workshop"
-                  : "Build Workshop"
-                : site.label;
-            const state = workshop
-              ? site.powered
-                ? "powered"
-                : world.passed + "/" + world.total
-              : locked
-                ? "locked"
-                : "built";
+              : site.active
+                ? site.action
+                : volumes[site.chapter].title;
+            const state = site.label + " · " + site.phase + "/3";
             return (
               <button
                 key={site.id}
                 className={
                   "plot " +
-                  (workshop ? "launch " : "") +
-                  (locked ? "locked " : "") +
+                  (site.active ? "launch " : "") +
                   (moving ? "moving " : "") +
                   (site.built ? "built" : "empty")
                 }
@@ -203,28 +189,22 @@ export default function Plots({
                 <span className="plot-tip">{label}</span>
                 {moving ? (
                   <span className="beacon">{moving === site.id ? <X /> : <ArrowLeftRight />}</span>
-                ) : workshop ? (
+                ) : site.active ? (
                   <span className="beacon">
-                    {site.built ? <Play fill="currentColor" /> : <Hammer />}
-                  </span>
-                ) : locked ? (
-                  <span className="plot-lock">
-                    <LockKeyhole />
+                    {site.next === "pick" ? (
+                      <Hammer />
+                    ) : site.next === "teach" ? (
+                      <Mic />
+                    ) : site.next === "complete" ? (
+                      <Check />
+                    ) : (
+                      <Play fill="currentColor" />
+                    )}
                   </span>
                 ) : null}
               </button>
             );
           })}
-          {world.raid === "ready" && !moving && (
-            <button
-              className="bug-hit"
-              style={{ left: raidSpot.x / 15.36 + "%", top: raidSpot.y / 10.24 + "%" }}
-              aria-label="Bug raid"
-              onClick={() => choose("raid")}
-            >
-              <span className="plot-tip">Bug raid</span>
-            </button>
-          )}
           <button className="pet" aria-label="Pet Sagar" onClick={() => send({ kind: "pet" })} />
         </div>
       </div>

@@ -21,7 +21,7 @@ export const awards: Record<string, { xp: number; coins: number }> = {
 export const awardKey = (objective: string) => "agent-loop/" + objective;
 export const objectiveOf = (key: string) => key.slice("agent-loop/".length);
 export class Locked extends Error {}
-const lockedReason = "Check all three tasks to power the Workshop. That opens the raid.";
+const lockedReason = "Pass all three tasks together to unlock the final exercise.";
 const rank = (fact: string) =>
   tasks.some((t) => t.id === fact) ? 0 : fact === "workshop" ? 1 : fact === raid.id ? 2 : -1;
 export function advance(stage: Stage, fact: string): Stage {

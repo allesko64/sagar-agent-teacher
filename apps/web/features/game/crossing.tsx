@@ -74,7 +74,7 @@ export function useCrossing(sound: Effects) {
       <span className="travel-label">{label}</span>
     </button>
   );
-  return { ocean, button, setReady, trip, travel, home: () => setOcean(false) };
+  return { ocean, button, ready, setReady, trip, travel };
 }
 
 export function Crossing({ duration }: { duration: number }) {

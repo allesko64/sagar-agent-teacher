@@ -14,14 +14,14 @@
   --scroll-hover: #d7a85f;
   --scroll-active: var(--gold);
 }
-:where(.sheet, .guide-steps, .popover, .lesson-scroll, .file-rail, .console, .code > textarea) {
+:where(.sheet, .voice-split, .popover, .lesson-scroll, .file-rail, .console, .code > textarea) {
   scrollbar-color: var(--scroll-thumb) transparent;
   scrollbar-width: thin;
 }
 /* Chromium and Safari use the native scrollbar when the standard properties are non-auto. */
 @supports selector(::-webkit-scrollbar) {
   @media (forced-colors: none) {
-    :where(.sheet, .guide-steps, .popover, .lesson-scroll, .file-rail, .console, .code > textarea) {
+    :where(.sheet, .voice-split, .popover, .lesson-scroll, .file-rail, .console, .code > textarea) {
       scrollbar-color: auto;
       scrollbar-width: auto;
       &::-webkit-scrollbar {
@@ -142,8 +142,7 @@ main {
 .hud,
 .hud > div,
 .gold,
-.round,
-.objectives li {
+.round {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -172,8 +171,30 @@ main {
   top: 0;
   left: 0;
   width: clamp(146px, 15.5vw, 236px);
+  user-select: none;
+}
+.brand > img {
+  display: block;
+  width: 100%;
   height: auto;
   filter: drop-shadow(0 4px 5px #020718b3);
+}
+.brand-credit {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  width: max-content;
+  margin: 5px auto 0;
+  padding: 0.4em 0.75em;
+  color: #e1ebf8;
+  background: #05152dbd;
+  border-radius: 16px;
+  font-size: clamp(10px, 0.95vw, 12px);
+  line-height: 1.15;
+}
+.brand-credit img {
+  width: 5.9em;
+  height: auto;
 }
 .hud {
   position: absolute;
@@ -385,20 +406,6 @@ select:focus-visible {
   filter: drop-shadow(0 2px 0 #081638);
   color: #ffde93;
 }
-.raid > span {
-  background: linear-gradient(155deg, #b24d5b, #512345);
-}
-.orb .badge {
-  position: absolute;
-  bottom: -1px;
-  right: -2px;
-  width: 27px;
-  height: 27px;
-  border-radius: 50%;
-  padding: 4px;
-  background: #121931;
-  border: 1px solid #e4be73;
-}
 .gold {
   font: 800 21px / 1 var(--round);
   letter-spacing: 0.01em;
@@ -443,10 +450,16 @@ dialog {
 dialog::backdrop {
   background: #030c26ac;
   backdrop-filter: blur(5px);
+  animation: backdrop-in 0.24s ease-out;
+}
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
 }
 .sheet {
   position: relative;
-  animation: rise 0.24s ease-out;
+  animation: rise 0.3s cubic-bezier(0.2, 0.78, 0.25, 1);
   max-height: 90dvh;
   overflow: auto;
   border: 2px solid #d7a85f;
@@ -459,14 +472,6 @@ dialog::backdrop {
   text-align: center;
   background: radial-gradient(ellipse at 50% 0, #314b69, transparent 65%), #101c37;
 }
-.sheet > svg,
-.portrait {
-  width: 76px;
-  height: 76px;
-  color: #ffce73;
-  display: block;
-  margin: 0 auto 12px;
-}
 .sheet .close {
   position: absolute;
   right: 18px;
@@ -478,58 +483,27 @@ dialog::backdrop {
   margin: 20px auto 0;
   width: 100%;
 }
+.chapters-link {
+  color: var(--gold);
+  text-decoration: none;
+}
+.chapters-link:is(:hover, :focus-visible) {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+@media (max-width: 470px) {
+  .top .chapters-link {
+    position: absolute;
+    right: 0;
+    top: 48px;
+  }
+}
 .guide-button {
   color: var(--gold);
   font:
     400 28px / 1 "Lilita One",
     var(--round);
 }
-.play-guide .sheet {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  text-align: left;
-  padding-bottom: 24px;
-}
-:where(.at-sea) .play-guide .sheet {
-  background: radial-gradient(ellipse at top left, #165d67, transparent 70%), #10213b;
-}
-.guide-steps {
-  margin: 18px -12px 0 0;
-  padding: 0 12px 0 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  list-style: none;
-  color: #d3dfed;
-  line-height: 1.4;
-}
-.guide-steps li {
-  display: flex;
-  gap: 14px;
-  padding: 10px 0;
-  border-top: 1px solid #ffffff20;
-}
-.guide-steps svg {
-  flex: none;
-  margin-top: 2px;
-  color: var(--gold);
-}
-.guide-steps strong {
-  display: block;
-  color: #fff5d9;
-  font: 800 19px / 1.3 var(--round);
-}
-.objectives {
-  list-style: none;
-  text-align: left;
-  padding: 0;
-}
-.objectives li {
-  padding: 6px 0;
-  border-bottom: 1px solid #ffffff20;
-}
-.objectives strong,
-.pay,
 small {
   color: var(--gold);
 }
@@ -540,11 +514,6 @@ h2 {
 }
 h2 {
   font-size: 22px;
-}
-.play-guide h1 {
-  font:
-    400 30px / 1.15 "Lilita One",
-    var(--round);
 }
 p {
   color: #d3dfed;
@@ -563,7 +532,7 @@ small {
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(60px);
+    transform: translateY(20px) scale(0.98);
   }
 }
 @media (max-width: 900px) {
@@ -603,24 +572,12 @@ small {
   .guide-button {
     font-size: 24px;
   }
-  .guide-steps {
-    margin-top: 10px;
-    font-size: 15px;
-  }
-  .guide-steps li {
-    gap: 10px;
-    padding: 8px 0;
-  }
   .orb {
     font-size: 15px;
   }
   .orb svg {
     width: 24px;
     height: 24px;
-  }
-  .orb .badge {
-    width: 21px;
-    height: 21px;
   }
   .toast {
     width: 88%;
@@ -767,8 +724,7 @@ small {
   visibility: visible;
   translate: 0 -4px;
 }
-.beacon,
-.plot-lock {
+.beacon {
   display: grid;
   place-items: center;
   position: absolute;
@@ -815,18 +771,6 @@ small {
 .empty.launch .plot-tip {
   bottom: calc(100% + 55px);
 }
-.plot-lock {
-  background: #33291099;
-  border: 1px solid #ffdf8caa;
-  color: #fff3cf;
-  box-shadow: 0 2px 4px #452e2066;
-  width: clamp(23px, 2vw, 30px);
-  aspect-ratio: 1;
-}
-.plot-lock svg {
-  width: 54%;
-  height: 54%;
-}
 .plot.moving .beacon {
   left: auto;
   bottom: 15%;
@@ -869,99 +813,7 @@ small {
   padding: 10px 16px;
   white-space: nowrap;
 }
-.raid:where(.ready) > span {
-  box-shadow:
-    0 0 24px #ff9347,
-    inset 0 0 0 4px #532335;
-}
-.relocate {
-  position: absolute;
-  top: 18px;
-  left: 18px;
-  width: 36px;
-  height: 36px;
-}
-.miniature {
-  display: block;
-  width: 84px;
-  height: 84px;
-  margin: auto;
-  background-size: 200%;
-}
-.objectives li span {
-  margin-left: auto;
-  font-size: 13px;
-  color: #ade9e6;
-}
-dialog.site-sheet {
-  margin: auto 4vw auto auto;
-  width: min(390px, 39vw);
-}
-dialog.site-sheet::backdrop {
-  backdrop-filter: none;
-  background: linear-gradient(90deg, #03072520, #03072590);
-}
-.site-sheet .sheet {
-  padding: 20px 24px 24px;
-}
-.site-sheet .sheet p {
-  font-size: 15px;
-  margin: 6px 0 10px;
-}
-.site-sheet .sheet h1 {
-  font-size: 28px;
-}
-.site-sheet .objectives {
-  font-size: 15px;
-}
-.site-sheet .portrait {
-  display: block;
-  margin: 0 auto 6px;
-}
-.bench:not([inert]) {
-  animation: enter-lab 0.24s ease-out;
-}
-@keyframes enter-lab {
-  from {
-    opacity: 0;
-    transform: scale(0.98);
-  }
-}
 @media (max-width: 779px) {
-  dialog.site-sheet {
-    width: min(420px, 94vw);
-    margin: auto auto 3dvh;
-  }
-  dialog.site-sheet::backdrop {
-    background: linear-gradient(#040c2511, #040b2888);
-  }
-  .site-sheet .sheet {
-    max-height: 55dvh;
-    padding: 14px 18px 20px;
-  }
-  .site-sheet .sheet .portrait,
-  .site-sheet .sheet .miniature {
-    width: 56px;
-    height: 56px;
-    margin-bottom: 0;
-  }
-  .site-sheet .objectives li {
-    padding: 4px 0;
-  }
-  .site-sheet .sheet .gold {
-    padding: 10px 18px;
-    margin-top: 10px;
-    font-size: 18px;
-  }
-  .site-sheet .sheet p {
-    font-size: 14px;
-  }
-  .site-sheet .sheet .pay {
-    font-size: 14px;
-  }
-  .site-sheet .sheet h1 {
-    font-size: 23px;
-  }
   .plot-tip {
     font-size: 13px;
   }
@@ -979,13 +831,6 @@ dialog.site-sheet::backdrop {
   }
 }
 @media (max-height: 550px) {
-  dialog.site-sheet {
-    width: min(360px, 50vw);
-    margin: auto 3vw auto auto;
-  }
-  .site-sheet .sheet {
-    max-height: 93dvh;
-  }
   .recenter {
     left: 78px;
     bottom: 12px;
@@ -1018,25 +863,6 @@ dialog.site-sheet::backdrop {
     left: auto;
     bottom: 15%;
   }
-}
-.bug-hit {
-  position: absolute;
-
-  transform: translate(-50%, -50%);
-  width: 9%;
-  aspect-ratio: 1;
-  min-width: 36px;
-  pointer-events: auto;
-  background: none;
-  border: none;
-  touch-action: none;
-}
-.bug-hit:hover .plot-tip,
-.bug-hit:focus-visible .plot-tip {
-  visibility: visible;
-  opacity: 1;
-  left: 50%;
-  transform: translateX(-50%);
 }
 .plot.moving.vacant {
   width: 13%;

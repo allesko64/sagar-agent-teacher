@@ -1,9 +1,14 @@
 @import "@fontsource/lilita-one/latin-400.css";
 
 /* The map stays mounted behind the lab so the Phaser scene and editor buffers survive navigation. */
-.in-lab .top,
+.in-lab .top {
+  display: none;
+}
 .bench[inert] {
   display: none;
+  opacity: 0;
+  transform: translateY(10px) scale(0.985);
+  pointer-events: none;
 }
 .in-lab .world {
   visibility: hidden;
@@ -33,6 +38,23 @@ body:has(.in-lab) .coin.flying {
   --scroll-thumb: #394e72;
   --scroll-hover: #58759d;
   --scroll-active: #85cadd;
+  transition:
+    opacity 0.22s ease-out,
+    transform 0.28s cubic-bezier(0.2, 0.78, 0.25, 1),
+    display 0.28s allow-discrete;
+}
+@starting-style {
+  .bench:not([inert]) {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+}
+/* Voice practice unmounts immediately to release the microphone. */
+.at-sea .world {
+  transition: opacity 0.28s ease-out;
+}
+.at-sea:has(.teaching) .world {
+  opacity: 0.45;
 }
 .bench .monaco-scrollable-element > .scrollbar > .slider {
   border-radius: 10px;
@@ -797,79 +819,7 @@ body:has(.in-lab) .coin.flying {
 .result .yours {
   color: var(--tone);
 }
-.celebration {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 14px;
-  border-top: 1px solid #a97e3f;
-  background: linear-gradient(90deg, #4b3a22, #1a2945 70%);
-  animation: strip-in 0.32s ease-out;
-}
-.celebration .miniature {
-  flex: none;
-  width: 52px;
-  height: 52px;
-  margin: 0 -4px 0 0;
-  animation: pop-in 0.5s 0.12s cubic-bezier(0.3, 1.7, 0.5, 1) backwards;
-}
-.celebration > div {
-  margin-right: auto;
-  min-width: 0;
-}
-.celebration strong {
-  display: block;
-  font: 400 1.1em / 1.25 var(--heading);
-  letter-spacing: 0;
-}
-.celebration .earned {
-  color: var(--gold);
-  font-size: 0.9em;
-}
-.bench .celebration > button:not(.lab-icon) {
-  min-height: 40px;
-  padding: 0 14px;
-  border: 1px solid #55719c;
-}
-.bench .celebration > .onward,
-.bench .celebration > .onward:not(:disabled):hover {
-  color: #40260d;
-  background: linear-gradient(#ffe5a1, #ffbe55);
-  border-color: #ffe9b0;
-  font-weight: 800;
-}
-.celebration .lab-icon {
-  width: 34px;
-  height: 34px;
-}
-@keyframes strip-in {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-}
-@keyframes pop-in {
-  from {
-    transform: scale(0);
-  }
-}
 @media (max-width: 600px) {
-  .celebration {
-    flex-wrap: wrap;
-    gap: 6px 10px;
-    padding: 8px 10px;
-  }
-  .celebration > div {
-    flex: 1 1 calc(100% - 120px);
-  }
-  .celebration .lab-icon {
-    order: 1;
-  }
-  .bench .celebration > button:not(.lab-icon) {
-    order: 2;
-    flex: 1 1 40%;
-  }
   .result dl {
     grid-template-columns: minmax(0, 1fr);
     gap: 1px;

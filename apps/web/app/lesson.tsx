@@ -7,13 +7,12 @@ import {
   Play,
   SkipBack,
   SkipForward,
-  Star,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { chapter, raid, type Task } from "../lab/catalog";
+import { chapter, type Task } from "../lab/catalog";
 
 const english = {
-  title: "Agent loops",
+  title: chapter.title,
   intro: "By the end of this chapter",
   goal: "you’ll have built a small agent that answers a question about the temperature. You’ll decide when to call a sensor, what to send back to the model, and when to stop.",
   why: "Why you need this",
@@ -25,7 +24,7 @@ const english = {
   trace: chapter.trace,
 };
 const hindi = {
-  title: "एजेंट लूप",
+  title: "एआई एजेंट",
   intro: "इस अध्याय में",
   goal: "आप एक ऐसा एजेंट बनाएँगे जो तापमान के सवाल का जवाब दे सके। आप तय करेंगे कि सेंसर कब चलाना है, मॉडल को क्या बताना है और कब रुकना है।",
   why: "इसकी ज़रूरत क्यों है",
@@ -166,27 +165,9 @@ function Narration({ parts, lang }: { parts: string[]; lang: string }) {
   );
 }
 
-export default function Lesson({
-  locale,
-  task,
-  files,
-  completed,
-  busy,
-  select,
-}: {
-  locale: string;
-  task: Task;
-  files: Task[];
-  completed: string[];
-  busy: boolean;
-  select: (id: string) => void;
-}) {
-  const [showTasks, setShowTasks] = useState(task === raid);
+export default function Lesson({ locale, task }: { locale: string; task: Task }) {
+  const [showTasks, setShowTasks] = useState(false);
   const [hint, setHint] = useState(0);
-  useEffect(() => {
-    setHint(0);
-    if (task === raid) setShowTasks(true);
-  }, [task]);
   const lesson = lessonFor(locale);
   const lang = locale === "hi" ? "hi-IN" : "en-US";
   const parts = [
@@ -200,11 +181,11 @@ export default function Lesson({
       <div className="lesson-tabs">
         <button aria-pressed={!showTasks} onClick={() => setShowTasks(false)}>
           <BookOpen size={18} />
-          Chapter insights
+          Lesson
         </button>
         <button aria-pressed={showTasks} onClick={() => setShowTasks(true)}>
           <ClipboardList size={18} />
-          Your tasks
+          Your task
         </button>
       </div>
       <div hidden={showTasks} className="lesson-scroll">
@@ -226,31 +207,10 @@ export default function Lesson({
           </ol>
         </div>
         <button className="lesson-start" onClick={() => setShowTasks(true)}>
-          View tasks →
+          View task →
         </button>
       </div>
       <div hidden={!showTasks} className="lesson-scroll" key={task.id}>
-        <div className="task-list">
-          {files.map((item, i) => (
-            <button
-              key={item.id}
-              aria-pressed={task === item}
-              disabled={busy}
-              onClick={() => select(item.id)}
-            >
-              <span>
-                {completed.includes(item.id) ? (
-                  <Star size={16} fill="currentColor" role="img" aria-label="Completed" />
-                ) : item === raid ? (
-                  "!"
-                ) : (
-                  String(i + 1).padStart(2, "0")
-                )}
-              </span>
-              {item.title}
-            </button>
-          ))}
-        </div>
         <LessonTitle title={task.title} />
         <p>{task.goal}</p>
         <details>

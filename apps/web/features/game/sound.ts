@@ -1,7 +1,7 @@
 import { sounds, strikeBeats, thunderClip } from "./assets.config";
 export class Effects {
   private context?: AudioContext;
-  private waves?: AudioBufferSourceNode;
+  private waves?: { source: AudioBufferSourceNode; gain: AudioParam };
   private thunder?: AudioBufferSourceNode;
   private recording?: Promise<ArrayBuffer | undefined>;
   private decoded?: AudioBuffer;
@@ -19,7 +19,10 @@ export class Effects {
   ambient(on: boolean) {
     this.water = on;
     if (this.waves) {
-      this.waves.stop();
+      const { source, gain } = this.waves;
+      const now = source.context.currentTime;
+      gain.setTargetAtTime(0, now, 0.05);
+      source.stop(now + 0.3);
       this.waves = undefined;
     }
     if (!on || this.muted || document.hidden || !window.AudioContext) return;
@@ -31,7 +34,8 @@ export class Effects {
     sea.buffer = this.buffer(ctx);
     sea.loop = true;
     filter.frequency.value = 490;
-    volume.gain.value = 0.052;
+    volume.gain.setValueAtTime(0, ctx.currentTime);
+    volume.gain.setTargetAtTime(0.052, ctx.currentTime, 0.14);
     const swell = ctx.createOscillator(),
       depth = ctx.createGain();
     swell.frequency.value = 0.15;
@@ -41,7 +45,7 @@ export class Effects {
     sea.onended = () => swell.stop();
     swell.start();
     sea.start();
-    this.waves = sea;
+    this.waves = { source: sea, gain: volume.gain };
   }
   preloadThunder() {
     this.recording ??= fetch(thunderClip.path)

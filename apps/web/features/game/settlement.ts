@@ -169,8 +169,8 @@ export function settlement(scene: Phaser.Scene, body: Group) {
     }
   };
   function sync(sites: Site[], animate: boolean, moving: boolean) {
-    home = sites[0];
     built = sites.filter((s) => s.built);
+    home = built.find((s) => s.active) ?? built[0] ?? sites[0];
     routes = built.filter((s) => s.u !== 0 || s.v !== 0);
     drawField(paths, sites, moving);
     for (const s of sites) {
@@ -192,20 +192,15 @@ export function settlement(scene: Phaser.Scene, body: Group) {
       sprite
         .setVisible(s.built)
         .setTexture(s.texture, s.frame)
-        .setOrigin(0.5, s.id === "tree" ? 0.8 : s.id === "dome" ? 0.72 : s.id === "core" ? 0.62 : 0.71)
+        .setOrigin(0.5, 0.79)
         .setDisplaySize(s.size, s.size);
-      light
-        .setVisible(s.built)
-        .setPosition(
-          s.id === "workshop" ? (s.powered ? 30 : 84) : 0,
-          -s.size * (s.id === "workshop" ? 0.23 : 0.34),
-        );
-      light.setFillStyle(s.id === "core" || s.id === "dome" ? 0x72fff3 : 0xffbd46);
+      light.setVisible(s.phase === 3).setPosition(0, -s.size * 0.21);
       if (
         animate &&
         previous &&
         s.built &&
-        (!previous.built || previous.plot !== s.plot || previous.powered !== s.powered)
+        (previous.plot !== s.plot ||
+          (previous.built && previous.phase === s.phase && previous.frame !== s.frame))
       )
         land(s, 0);
     }
@@ -223,11 +218,10 @@ export function settlement(scene: Phaser.Scene, body: Group) {
     for (const { group, spot: s, ring, sprite, light } of houses.values()) {
       const hot = hover === s.id;
       group.y = s.y - (hot && s.built ? 10 : 0);
-      ring.visible = hot || (s.id === "workshop" && !s.built);
+      ring.visible = hot || (s.active && !s.built);
       ring.alpha = hot ? 1 : 0.55 + Math.sin(t * 3) * 0.25;
-      sprite.angle = s.id === "tree" ? 1.35 * Math.sin(t * 1.4) : 0;
       light.alpha = sprite.alpha * (0.22 + 0.09 * Math.cos(t * 4 + s.x));
-      light.scale = (s.id === "core" ? 1.7 : 1) + 0.15 * Math.sin(t * 3 + s.y);
+      light.scale = 1 + 0.15 * Math.sin(t * 3 + s.y);
     }
     lamps.forEach(({ glow }, i) => {
       glow.alpha = 0.28 + 0.09 * Math.sin(t * 5 + i);
@@ -253,7 +247,7 @@ export function settlement(scene: Phaser.Scene, body: Group) {
     buildings.sort("depth");
     smoke.forEach((p, i) => {
       const u = (t * 0.52 + i / smoke.length) % 1;
-      p.visible = home.powered;
+      p.visible = home.phase === 2;
       p.setPosition(home.x - 69 + Math.sin(4 * u) * 17, home.y - 181 - u * 106)
         .setAlpha(0.36 * Math.sin(u * Math.PI))
         .setScale(0.6 + u);
@@ -266,10 +260,7 @@ export function settlement(scene: Phaser.Scene, body: Group) {
       hover = id;
     },
     celebrate: (objectives?: string[]) => {
-      built.forEach((s, i) => {
-        if (!objectives || objectives.includes(s.task ?? "workshop"))
-          land(s, s.id === "workshop" ? 440 : 80 + i * 80);
-      });
+      for (const s of built) if (objectives?.includes(s.id)) land(s, 440);
     },
     settle: () => {
       for (const h of houses.values()) h.sprite.setY(0).setAlpha(1);

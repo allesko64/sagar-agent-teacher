@@ -1,9 +1,10 @@
 // All coordinates are pixels in the original 1536 × 1024 painting.
 export const art = {
+  covers: "/game/tales-atlas.webp",
   title: "/game/sagar-sign.webp",
+  sarvam: "/game/sarvam-wordmark-white.svg",
   sagar: "/game/iso-meadow.webp",
-  village: "/game/iso-village.webp",
-  tree: "/game/village.webp",
+  buildings: "/game/buildings.webp",
   sky: "/game/sky.webp",
   bittu: "/game/bittu.webp",
   lagoon: "/game/lagoon.webp",
@@ -35,42 +36,18 @@ export function projectTile(u: number, v: number) {
 function plot(u: number, v: number, name: string) {
   return { u, v, name, ...projectTile(u, v) };
 }
-// The first four indices are stable across saved layouts. The rear tip is too narrow to build on.
 export const plots = [
   plot(0, 5, "lower left"),
-  plot(-5, 0, "upper left"),
   plot(0, -5, "upper right"),
+  plot(-5, 0, "upper left"),
   plot(5, 0, "lower right"),
   plot(0, 0, "center"),
   plot(-5, 5, "left"),
   plot(5, -5, "right"),
   plot(5, 5, "front"),
+  plot(-4, -4, "back"),
 ];
-export const raidSpot = { x: 875, y: 565 };
-export const facePoint = { x: 1240, y: 700 };
-// Raid finale: the bug flees, a light crosses the island, then Sagar opens each eye.
-export const finaleMs = { light: 500, wake: 1700, total: 3900 };
-export const landmarks = [
-  { id: "workshop", label: "Workshop", topic: "Agent loops", frame: 3, size: 254, task: null },
-  {
-    id: "tree",
-    label: "Memory Tree",
-    topic: "Retrieval and memory",
-    frame: 0,
-    size: 276,
-    task: "decision",
-  },
-  {
-    id: "dome",
-    label: "Shield Dome",
-    topic: "Evaluations and safety",
-    frame: 1,
-    size: 263,
-    task: "loop",
-  },
-  { id: "core", label: "Heart Core", topic: "Model calls", frame: 2, size: 214, task: "tool" },
-] as const;
-export type Landmark = (typeof landmarks)[number]["id"];
+export type Landmark = `chapter-${number}`;
 export function framing(width: number, height: number) {
   const short = height < 550;
   const span = Math.min(
@@ -100,10 +77,6 @@ export const sounds = {
   build: [
     [95, 40, 0.24, 0.53],
     [1050, 1820, 0.22, 0.93],
-  ],
-  raid: [
-    [195, 730, 0.6, 0.3],
-    [880, 1450, 0.35, 1.25],
   ],
   coin: [
     [1250, 1950, 0.1, 0],

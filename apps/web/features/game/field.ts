@@ -73,8 +73,8 @@ export function drawField(g: Brush, locations: Site[], moving: boolean) {
   if (built.length >= 2) paving(g, built);
   if (moving) drawGrid(g);
   for (const s of locations) {
-    const starter = s.id === "workshop";
-    if (!s.built && !starter && !built.length) continue;
+    const starter = s.active;
+    if (!s.built && !starter) continue;
     if (s.built) {
       // Sunlight falls from the upper left. The footprint stays put on hover.
       const r = s.size * 0.42;

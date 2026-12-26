@@ -56,6 +56,9 @@ importers:
       '@electric-sql/pglite':
         specifier: 0.6.4
         version: 0.6.4
+      '@fontsource/amita':
+        specifier: 6.0.0
+        version: 6.0.0
       '@fontsource/baloo-2':
         specifier: 5.3.1
         version: 5.3.1
@@ -65,6 +68,9 @@ importers:
       '@fontsource/nunito':
         specifier: 5.3.1
         version: 5.3.1
+      '@fontsource/yuji-syuku':
+        specifier: 6.0.0
+        version: 6.0.0
       '@jitl/quickjs-singlefile-cjs-release-sync':
         specifier: 0.32.0
         version: 0.32.0
@@ -426,6 +432,9 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  '@fontsource/amita@6.0.0':
+    resolution: {integrity: sha512-I5u2h7kdy8jgW5TfZYEdEuIgLF5W9EMq58aclofSwhC9FPF4D99HGY/1kz/zKi8b2vKPBnN4X65mWOCbs5flZA==}
+
   '@fontsource/baloo-2@5.3.1':
     resolution: {integrity: sha512-2rhPp7Ael9UFdXDTN5jTXfc4EiLUSzR6XsTBlE4o5n500mzcgb+BOVN9O7w7cx4I9mPg3+K3eVYbCEJJoQZRLA==}
 
@@ -434,6 +443,9 @@ packages:
 
   '@fontsource/nunito@5.3.1':
     resolution: {integrity: sha512-3/rJbalkzyF1Hj6lXnS15AJc+B8fLWLmSGtseDLYFKaNyamJXz6fMNUMbvpnkAQShRaLiS+su5t7oap4UpvlIA==}
+
+  '@fontsource/yuji-syuku@6.0.0':
+    resolution: {integrity: sha512-ZGFRfeGjUp4cHE49eqfRlLtsRKvkfXlVSz3+S9HCLJvSVIY33QjLYhGIKL0tdCEv7qDGTezW1avJ6Oh+/sc86w==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -2740,11 +2752,15 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
+  '@fontsource/amita@6.0.0': {}
+
   '@fontsource/baloo-2@5.3.1': {}
 
   '@fontsource/lilita-one@5.3.1': {}
 
   '@fontsource/nunito@5.3.1': {}
+
+  '@fontsource/yuji-syuku@6.0.0': {}
 
   '@img/colour@1.1.0': {}
 

@@ -10,7 +10,7 @@ Hover near a star to light up its constellation. Tap the open sky to launch a sh
 
 The first chapter teaches how to interpret a model reply, call a tool and stop an agent loop. The model and sensor are deterministic. The coding checks run independently of AI services.
 
-**Planned progression.** The [revised roadmap](./SAGAR_ROADMAP.md) puts Teach Bittu between the Workshop and the raid. Sarvam will help Bittu interpret a spoken explanation, ask follow-up questions and revise its own code. A verified repair supported by that explanation will unlock the raid. The local demo below still uses the earlier progression.
+**Planned progression.** Teach Bittu will sit between the Workshop and the raid. [Sarvam Voice Agents](https://docs.sarvam.ai/voice-agents/deploy/sdks/web) will carry the spoken exchange. Prism will check which parts of the rule the learner explained, and Sarvam 105B will ask a follow-up or propose a change to Bittu’s code. Independent tests and verified evidence will unlock the raid. The local demo below still uses the earlier progression.
 
 **Demo path.** Sign in to a local test profile, complete the three exercises and choose **Check all tasks**. The Workshop powers up on the map. Choose **Raid → Enter raid**, repair the stopping condition and check the task to wake Sagar. A win card then shows your island with a picture to save or share. Reopen it from **Raid → View win card**. Use **Journal** to inspect progress. Passing each task builds its landmark. Read the reply grows the Memory Tree, Call the sensor lights the Heart Core, and Stop the loop raises the Shield Dome.
 
@@ -59,16 +59,15 @@ The build generates the local Monaco assets and disposable QuickJS worker, valid
 5. Keep Sandbox off until the plan and spend limits are confirmed. With a Vercel-authorized environment, set `ENABLE_SANDBOX=1` and `ALLOW_LIVE_PROBE=1` only for the smoke job and run `corepack pnpm exec tsx apps/web/server/probe.ts`. It creates two disposable sandboxes. Inspect timings and closure in Vercel. Record failures without secrets.
 6. Supply `PRIVATE_CASES_JSON` as server-only JSON mapping decision, tool, loop and raid to nonempty arrays of {input, expected} using the shapes in [the catalog](apps/web/lab/catalog.ts). The tracked fixtures are public smoke cases. Keep private cases out of Git. Set `DAILY_CHECK_UNITS` from the available budget. Each task consumes one reservation for 24 hours, including failed attempts. A batch reserves three. This application limit does not measure the provider's CPU, transfer or billing. Set `KURMA_PAUSE=1` to block new checks.
 
-## Private voice proof
+## Voice integration status
 
-Use the [voice environment template](apps/voice/.env.example) in a dedicated LiveKit test project. The installed LiveKit speech plugin lacked the requested v4 types, so the one-turn worker calls Sarvam REST directly. The full duplex experience belongs to Phase F.
+The current app offers [local voice practice](docs/bittu-voice.png). It does not send learner recordings to a provider. The managed integration is pending. First verify a private [Sarvam Voice Agents session](https://docs.sarvam.ai/voice-agents/deploy/deploy-with-code) and an [authenticated tool call](https://docs.sarvam.ai/voice-agents/build/tools/https-tool) without exposing API keys. Then validate language coverage, teaching decisions, interruption and costs before enabling live rewards.
 
-Build the voice workspace and run `corepack pnpm --filter voice start` with the environment injected. Configure a unique test room and enable both speech and model flags only for a supervised run. Use `node apps/voice/dist/grant.js` in a private terminal to issue a two-minute tester token. Keep the token out of logs. Join that room using a trusted LiveKit test client supporting the `kurma.transcript` text topic. Speak a short Hindi-English question and check final text, audible playback, session closure and provider consumption. Pause or stop the worker when finished. No voice credits have been verified.
+The existing `apps/voice` package is an earlier LiveKit experiment. The root build still compiles it. No LiveKit account or worker is needed to run the local game. Keep the probe isolated until its tests have been migrated and the managed replacement verified.
 
 ## Engineering notes
 
-- [Task checklist](SAGAR_ROADMAP.md) and [verification record](docs/verification.md)
-- [Game architecture](SAGAR_GAME_ARCHITECTURE.md)
+- [Local verification and remaining live checks](docs/verification.md). The detailed working plan is in the locally maintained `SAGAR_ROADMAP.md`.
 - The app currently uses versioned SQL and parameterized queries shared by pg and PGlite. Draft, preference, check and recovery actions use one authenticated `POST /api/lab` endpoint. All account data is scoped by the verified identity.
 - Local practice is bounded QuickJS execution in a Web Worker. Local profile checks use a separate child process with the same interpreter. Deployed checks require Vercel Sandbox with outbound access denied. Expected values and progress writes remain on the trusted server.
 - Phase D world rules live in `apps/web/lab/world.ts`. The server derives the stage, unlocks and XP and coin totals from progress and unique reward events. Each first task pass pays 10 XP and 5 coins. Check all powers the Workshop and opens the raid. The raid pays 20 XP and 10 coins once. A complete run totals 50 XP and 25 coins.

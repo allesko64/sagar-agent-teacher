@@ -9,35 +9,21 @@ export default function Account({
   configured,
   signed,
   compact = false,
-  ask = 0,
   beforeExit,
   beforeLogin,
 }: {
-  ask?: number;
   beforeLogin?: () => void;
   compact?: boolean;
   local: boolean;
   configured: boolean;
   signed: boolean;
-  beforeExit: () => Promise<boolean>;
+  beforeExit?: () => Promise<boolean>;
 }) {
   const [message, setMessage] = useState("");
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const host = useRef<HTMLDivElement>(null);
-  const asked = useRef(ask);
-  const [invited, setInvited] = useState(false);
-  useEffect(() => {
-    if (asked.current === ask) return;
-    asked.current = ask;
-    setInvited(true);
-    setOpen(true);
-  }, [ask]);
-  useEffect(() => {
-    if (open && invited)
-      host.current?.querySelector<HTMLElement>(".popover :is(input, button)")?.focus();
-  }, [open, invited]);
   useEffect(() => {
     const outside = (e: PointerEvent) => {
       if (!host.current?.contains(e.target as Node)) setOpen(false);
@@ -54,21 +40,23 @@ export default function Account({
   }, []);
   async function action(type: string) {
     try {
-      if (signed && !(await beforeExit())) return;
+      if (signed && beforeExit && !(await beforeExit())) return;
       if (["one", "two", "login", "register", "google"].includes(type)) beforeLogin?.();
       if (local) {
-        const reset = ["new", "partial", "won"].includes(type);
         const res = await fetch("/api/lab", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ action: reset ? "reset" : "fixture", version, id: type }),
+          body: JSON.stringify({ action: "fixture", version, id: type }),
         });
         if (!res.ok) throw Error();
         window.location.reload();
         return;
       }
       const client = createAuthClient();
-      const callbackURL = window.location.origin;
+      const back = new URL(location.pathname, location.origin);
+      const current = new URLSearchParams(location.search).get("chapter");
+      if (current) back.searchParams.set("chapter", current);
+      const callbackURL = back.href;
       const token = new URLSearchParams(location.search).get("token");
       const result =
         type === "logout"
@@ -77,7 +65,7 @@ export default function Account({
             ? await client.signIn.social({
                 provider: "google",
                 callbackURL,
-                errorCallbackURL: callbackURL + "/?error=oauth",
+                errorCallbackURL: callbackURL + (current ? "&" : "?") + "error=oauth",
               })
             : type === "register"
               ? await client.signUp.email({ email, password, name: email.split("@")[0], callbackURL })
@@ -114,7 +102,6 @@ export default function Account({
         title={label}
         aria-expanded={open}
         onClick={() => {
-          setInvited(false);
           setOpen(!open);
         }}
       >
@@ -122,26 +109,8 @@ export default function Account({
       </button>
       {open && (
         <section className="popover">
-          {invited && !signed && (
-            <p className="invite">Sign in to check your work. Your code comes with you.</p>
-          )}
           {signed ? (
-            <>
-              <button onClick={() => action("logout")}>Sign out</button>
-              {local && (
-                <>
-                  <strong>Reset this test profile</strong>
-                  {["new", "partial", "won"].map((id) => (
-                    <button
-                      key={id}
-                      onClick={() => confirm("Erase this profile's saves?") && action(id)}
-                    >
-                      Reset to {id}
-                    </button>
-                  ))}
-                </>
-              )}
-            </>
+            <button onClick={() => action("logout")}>Sign out</button>
           ) : local ? (
             <>
               <strong>Local test profiles</strong>

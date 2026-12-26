@@ -47,7 +47,7 @@ describe("world state", () => {
   it("derives buildings, unlocks and actions from progress", () => {
     const fresh = project([]);
     expect(fresh).toMatchObject({ stage: "resting", workshop: "available", raid: "locked", passed: 0 });
-    expect(locked(fresh, "raid")).toMatch(/Workshop/);
+    expect(locked(fresh, "raid")).toMatch(/final exercise/);
     expect(locked(fresh, "practice")).toBeNull();
     expect(project(["loop", "decision"])).toMatchObject({ stage: "learning", workshop: "in progress" });
     const powered = project([...tasks.map((t) => t.id), "workshop"]);

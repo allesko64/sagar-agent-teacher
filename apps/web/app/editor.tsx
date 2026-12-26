@@ -34,7 +34,7 @@ export default function Code({
   diff,
   large,
 }: {
-  task: Task;
+  task: Pick<Task, "file" | "starter">;
   source: string;
   edit: (value: string) => void;
   diff: boolean;

@@ -179,17 +179,19 @@
   inset: 0;
   z-index: 60;
   overflow: hidden;
-  animation: dim-world var(--travel) linear both;
+  animation: dim-world var(--travel) ease-in-out both;
 }
-.crossing ~ :is(.world, .top, .portal, div:has(> .dock)) {
+.crossing ~ .world {
   animation: cross-camera var(--travel) linear both;
   pointer-events: none;
 }
-.crossing ~ :is(.top, .portal, div:has(> .dock)) {
-  animation-name: cross-controls;
+/* These containers persist across the swap, so their fades share the same clock. */
+.crossing ~ :is(.top, .portal, .map-tools, .map-overlay) {
+  animation: cross-controls var(--travel) ease-in-out both;
+  pointer-events: none;
 }
-.crossing ~ .map-overlay {
-  visibility: hidden;
+.crossing ~ .map-overlay[inert] .markers {
+  visibility: visible;
 }
 .crossing > div,
 .crossing svg,
@@ -311,7 +313,7 @@
   inset: auto;
   left: 50%;
   top: 50%;
-  animation: billow var(--travel) both;
+  animation: billow var(--travel) cubic-bezier(0.38, 0, 0.22, 1) both;
   will-change: transform;
 }
 .clouds i:nth-child(1) {
@@ -372,34 +374,39 @@
   100% {
     opacity: 1;
   }
-  14%,
-  78% {
+  16%,
+  76% {
     opacity: 0;
   }
 }
 @keyframes cross-camera {
-  0%,
-  100% {
+  0% {
     transform: scale(1);
+    animation-timing-function: ease-in-out;
   }
   16%,
   27% {
-    transform: scale(0.88);
+    transform: scale(0.92);
   }
   29% {
-    transform: translate(1vmin, -1vmin) scale(1.03);
+    transform: translate(0.8vmin, -0.8vmin) scale(1.025);
   }
   31% {
-    transform: translate(-1vmin, 0.68vmin) scale(1.015);
+    transform: translate(-0.55vmin, 0.45vmin) scale(1.012);
   }
   33% {
-    transform: translate(0.6vmin, 0.25vmin) scale(1.01);
+    transform: translate(0.3vmin, 0.16vmin) scale(1.005);
   }
   36% {
-    transform: scale(0.97);
+    transform: scale(0.985);
+    animation-timing-function: ease-in-out;
   }
   60% {
     transform: scale(1.08);
+    animation-timing-function: cubic-bezier(0.24, 0, 0.22, 1);
+  }
+  100% {
+    transform: scale(1);
   }
 }
 @keyframes charge {

@@ -1,4 +1,3 @@
-import type { World } from "../../lab/world";
 import type { Landmark } from "./assets.config";
 import type { Village } from "./village";
 export type CameraInput =
@@ -11,8 +10,8 @@ export type MapInput =
   | { kind: "point"; x: number; y: number; action: "hover" | "track" | "tap" }
   | { kind: "leaveMap" };
 export type Stamp = { session: string; generation: number };
-export type Target = Landmark | "raid";
-export type CueKind = "task" | "build" | "fail" | "raid";
+export type Target = Landmark;
+export type CueKind = "build";
 export type SeaInput =
   | { kind: "water"; x: number; y: number; tap: boolean }
   | { kind: "pet" }
@@ -23,7 +22,7 @@ export type GameEvents = {
   "sea.ready": Stamp;
   "scene.ready": Stamp;
   "world.intent": Stamp & { target: Target; action: "focus" | "open"; inputId: string };
-  "world.sync": Stamp & { revision: number; view: World; village: Village; moving: boolean };
+  "world.sync": Stamp & { village: Village; moving: boolean };
   "map.control": Stamp & { input: MapInput };
   "map.cursor": Stamp & { onTurtle: boolean };
   "map.frame": Stamp & { x: number; y: number; scale: number };

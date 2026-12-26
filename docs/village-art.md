@@ -1,5 +1,7 @@
 # Sagar village art
 
+See [building artwork](building-art.md) for the nine designs and their three construction stages. The former workshop and task buildings are archived here for reference.
+
 ## Title sign
 
 Built-in imagegen used the supplied bilingual sign as the edit target. The [transparent source](village-source/sagar-sign.png) is exported as a [600 × 300 WebP](../apps/web/public/game/sagar-sign.webp). The lettering is part of the artwork.
@@ -14,7 +16,7 @@ The two transparent PNGs below were created with built-in imagegen in reference-
 
 ### Meadow
 
-Reference [original meadow](../apps/web/public/game/meadow.webp). The [1536 × 1024 source](village-source/iso-meadow.png) supplies the [runtime meadow](../apps/web/public/game/iso-meadow.webp).
+Reference [original meadow](village-source/meadow.webp). The [1536 × 1024 source](village-source/iso-meadow.png) supplies the [runtime meadow](../apps/web/public/game/iso-meadow.webp).
 
 #### Generation prompt
 
@@ -22,7 +24,7 @@ Edit this Sagar transparent game sprite for a spacious isometric village buildin
 
 ### Village sprites
 
-References [Workshop](../apps/web/public/game/workshop.webp) and [original atlas](../apps/web/public/game/village.webp). The [1254 × 1254 source](village-source/iso-village.png) supplies the [runtime atlas](../apps/web/public/game/iso-village.webp). The four 627 × 627 frames are Workshop, Shield Dome, Heart Core and starter tent in reading order. The Memory Tree still uses frame zero from the original atlas.
+References [Workshop](village-source/workshop.webp) and [original atlas](village-source/village.webp). The [1254 × 1254 source](village-source/iso-village.png) supplied the [former atlas](village-source/iso-village.webp). The four 627 × 627 frames are Workshop, Shield Dome, Heart Core and starter tent in reading order. The Memory Tree used frame zero from the original atlas.
 
 #### Generation prompt
 
@@ -30,7 +32,7 @@ Create exactly one SQUARE 2 x 2 sprite atlas with four separated miniature build
 
 ## Earlier artwork
 
-The two original PNGs were made with the built-in imagegen tool using `apps/web/public/game/sagar.webp` as the reference. The original artwork stays available. The WebP exports for the game are `apps/web/public/game/meadow.webp` and `apps/web/public/game/village.webp`. 
+The two original PNGs were made with the built-in imagegen tool using `docs/village-source/sagar.webp` as the reference. The original artwork stays available. The archived WebP exports are `docs/village-source/meadow.webp` and `docs/village-source/village.webp`. 
 
 ## Empty meadow
 
@@ -42,7 +44,7 @@ Edit this Sagar turtle game sprite. Produce the empty starter meadow version of 
 
 ## Construction sprites
 
-`docs/village-source/village.png` is a 1254 × 1254 transparent sheet. Read its four 627 × 627 frames left to right, top to bottom. The original powered Workshop used the original `apps/web/public/game/workshop.webp`.
+`docs/village-source/village.png` is a 1254 × 1254 transparent sheet. Read its four 627 × 627 frames left to right, top to bottom. The original powered Workshop used the original `docs/village-source/workshop.webp`.
 
 ### Generation prompt
 
