@@ -14,14 +14,14 @@
   --scroll-hover: #d7a85f;
   --scroll-active: var(--gold);
 }
-:where(.sheet, .voice-split, .popover, .lesson-scroll, .file-rail, .console, .code > textarea) {
+:where(.sheet, .voice-split, .account-modal, .lesson-scroll, .file-rail, .console, .code > textarea) {
   scrollbar-color: var(--scroll-thumb) transparent;
   scrollbar-width: thin;
 }
 /* Chromium and Safari use the native scrollbar when the standard properties are non-auto. */
 @supports selector(::-webkit-scrollbar) {
   @media (forced-colors: none) {
-    :where(.sheet, .voice-split, .popover, .lesson-scroll, .file-rail, .console, .code > textarea) {
+    :where(.sheet, .voice-split, .account-modal, .lesson-scroll, .file-rail, .console, .code > textarea) {
       scrollbar-color: auto;
       scrollbar-width: auto;
       &::-webkit-scrollbar {
@@ -44,7 +44,7 @@
         background-color: var(--scroll-active);
       }
     }
-    :is(.sheet, .popover)::-webkit-scrollbar-track:vertical {
+    :is(.sheet, .account-modal)::-webkit-scrollbar-track:vertical {
       margin-block: 24px;
     }
   }
@@ -346,28 +346,6 @@ select:focus-visible {
 }
 .account {
   position: relative;
-}
-.popover,
-.popover form {
-  display: grid;
-  gap: 10px;
-}
-.popover {
-  position: absolute;
-  top: 120%;
-  right: 0;
-  z-index: 10;
-  border: 1px solid #6a809f;
-  border-radius: 22px;
-  width: min(300px, 91vw);
-  padding: 20px;
-  background: #10203b;
-  box-shadow: 0 8px 40px #000a;
-  max-height: 76dvh;
-  overflow: auto;
-}
-.popover input {
-  min-width: 0;
 }
 .dock {
   bottom: var(--dock-bottom);

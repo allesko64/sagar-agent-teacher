@@ -1,7 +1,9 @@
 "use client";
-import { Castle, CodeXml, Map as MapIcon, Mic } from "lucide-react";
+import { Castle, CodeXml, Map as MapIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type CSSProperties, useEffect, useReducer, useState } from "react";
+import { topicFor } from "../bittu/contract";
+import BittuLesson from "../features/bittu/lesson";
 import { art, type Landmark, skyPeriodMs } from "../features/game/assets.config";
 import { useChapterTransition } from "../features/game/chapter-transition";
 import { Crossing, useCrossing } from "../features/game/crossing";
@@ -9,7 +11,6 @@ import { Balance, GameTitle, type Panel, Tools, useSound } from "../features/gam
 import { advance, designs, journey, type Progress, stages } from "../features/game/journey";
 import { JourneyMap } from "../features/game/journey-map";
 import { volumes } from "../features/game/library";
-import { Teaching } from "../features/game/teaching";
 import {
   carryVillage,
   emptyVillage,
@@ -45,9 +46,9 @@ export default function Workshop({ chapter, local, configured }: Props) {
   const [notice, setNotice] = useState("");
   const p = village.books[chapter];
   const { next, round, action } = journey(p);
-  const title = volumes[chapter].title;
   const nextPath = volumes[chapter + 1]?.path;
   const inLab = lab !== undefined;
+  const topic = topicFor(chapter);
 
   useEffect(() => {
     let live = true;
@@ -114,8 +115,13 @@ export default function Workshop({ chapter, local, configured }: Props) {
     setTeaching(false);
     setLab(undefined);
     const ocean = destination.screen === "teach";
-    if (ocean !== crossing.ocean) crossing.travel();
+    crossing.visitSide(ocean);
     setArrive(destination);
+  }
+  function finishTeaching() {
+    if (next !== "teach") return;
+    commit(advance(p, "teach"));
+    visit({ screen: "build" });
   }
   function start() {
     if (next === "pick") setPanel("gallery");
@@ -169,7 +175,7 @@ export default function Workshop({ chapter, local, configured }: Props) {
           <div className="top" inert={busy || !!moving}>
             <GameTitle />
             <Balance village={village} cue={cue} sound={sound.effects} />
-            <Tools sound={sound} show={setPanel} />
+            <Tools show={setPanel} />
             <Account
               compact
               signed={notebook.signed}
@@ -193,16 +199,14 @@ export default function Workshop({ chapter, local, configured }: Props) {
                       <Castle />
                     </span>
                   </button>
-                  {!crossing.ocean && (
+                  {!crossing.ocean && next !== "teach" && (
                     <button
                       className="orb"
                       aria-label={next === "complete" ? "View chapter map" : action}
                       title={action}
                       onClick={start}
                     >
-                      <span>
-                        {next === "complete" ? <MapIcon /> : next === "teach" ? <Mic /> : <CodeXml />}
-                      </span>
+                      <span>{next === "complete" ? <MapIcon /> : <CodeXml />}</span>
                     </button>
                   )}
                 </div>
@@ -258,18 +262,28 @@ export default function Workshop({ chapter, local, configured }: Props) {
           }}
         />
       )}
-      {teaching && (
-        <Teaching
-          title={title}
-          round={round}
-          close={() => setTeaching(false)}
-          workshop={() => visit({ screen: "code", round })}
-          finish={() => {
-            commit(advance(p, "teach"));
-            visit({ screen: "build" });
-          }}
-        />
-      )}
+      {teaching &&
+        (topic ? (
+          <BittuLesson
+            topic={topic}
+            owner={owner}
+            chapter={chapter}
+            round={round}
+            close={() => setTeaching(false)}
+            lab={() => visit({ screen: "code", round })}
+            finish={finishTeaching}
+          />
+        ) : (
+          <CodingLab
+            notebook={notebook}
+            chapter={chapter}
+            review={false}
+            round={round}
+            close={() => setTeaching(false)}
+            proceed={() => visit({ screen: "code", round })}
+            finishTeaching={finishTeaching}
+          />
+        ))}
     </main>
   );
 }

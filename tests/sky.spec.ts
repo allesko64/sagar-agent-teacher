@@ -71,7 +71,9 @@ test("sky taps draw and fade without stealing map gestures or changing progress"
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/play");
   await expect(page.locator(".world")).toHaveAttribute("data-ready", "true");
-  await page.getByRole("button", { name: "Mute sound" }).click();
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("button", { name: "Sound On" }).click();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
   const canvas = page.locator(".world canvas");
   // Sample the visible gold star and link against a stationary, reduced-motion sky.
   const pixel = (x: number, y: number) =>

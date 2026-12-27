@@ -8,12 +8,14 @@ import {
   CodeXml,
   Hammer,
   LockKeyhole,
+  Map as MapIcon,
   Mic,
   Volume2,
   VolumeX,
   X,
 } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
+import { topicFor } from "../../bittu/contract";
 import { art } from "./assets.config";
 import type { Panel, useSound } from "./interface";
 import { designs, journey, stages, totalSteps } from "./journey";
@@ -171,6 +173,7 @@ export function JourneyMap({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const book = volumes[village.active];
+  const assessed = topicFor(village.active);
   const p = village.books[village.active];
   const { action, phase } = journey(p);
   const complete = p.step === totalSteps;
@@ -209,6 +212,10 @@ export function JourneyMap({
         ) : panel === "settings" ? (
           <>
             <div className="chapter-options">
+              <button onClick={() => show("map")}>
+                <MapIcon />
+                Chapter map
+              </button>
               <button onClick={sound.toggle}>
                 {sound.mute ? <VolumeX /> : <Volume2 />}Sound <b>{sound.mute ? "Off" : "On"}</b>
               </button>
@@ -262,8 +269,10 @@ export function JourneyMap({
                 <p>
                   <Mic />
                   <span>
-                    <strong>Teach Bittu</strong>Explain your code aloud in any language. Listen back or
-                    retry, then confirm your recording.
+                    <strong>Teach Bittu</strong>
+                    {assessed
+                      ? "Explain the concept, then help Bittu debug his code in two to four questions."
+                      : "Explain your code aloud in any language. Listen back or retry, then confirm your recording."}
                   </span>
                 </p>
                 <p>
@@ -287,7 +296,9 @@ export function JourneyMap({
             <p className="design-note">
               {complete
                 ? "Chapter complete · Your building is ready."
-                : "Preview · Code and voice aren’t graded yet."}
+                : assessed
+                  ? "Pass Bittu’s teaching test to build the next stage."
+                  : "Preview · Code and voice aren’t graded yet."}
             </p>
             <button className="gold" onClick={complete ? (nextBook ?? back) : start}>
               {complete ? (nextBook ? "Next chapter" : "Back to chapters") : action}

@@ -1,7 +1,8 @@
 "use client";
 import { createAuthClient } from "@neon/auth/next";
-import { CircleUserRound } from "lucide-react";
+import { CircleUserRound, Turtle, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import "./account.css";
 import { version } from "../lab/catalog";
 import { forget } from "../lab/resume";
 export default function Account({
@@ -23,22 +24,46 @@ export default function Account({
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const host = useRef<HTMLDivElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [mode, setMode] = useState<"login" | "register" | "reset" | "change">("login");
+  const [busy, setBusy] = useState(false);
+  const [identity, setIdentity] = useState("");
   useEffect(() => {
-    const outside = (e: PointerEvent) => {
-      if (!host.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const esc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("pointerdown", outside);
-    document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("pointerdown", outside);
-      document.removeEventListener("keydown", esc);
-    };
+    const query = new URLSearchParams(location.search);
+    if (query.has("token")) {
+      setMode("change");
+      setOpen(true);
+    } else if (query.has("error") || query.has("neon_auth_session_verifier")) {
+      setMessage("Sign-in could not be completed. Please try again.");
+      setOpen(true);
+    }
   }, []);
+  useEffect(() => {
+    if (!open) return;
+    dialog.current?.showModal();
+    if (!signed || local) return;
+    let live = true;
+    createAuthClient()
+      .getSession()
+      .then(({ data }) => {
+        if (live) setIdentity(data?.user.email ?? "");
+      })
+      .catch(() => {
+        if (live) setMessage("Could not load account details.");
+      });
+    return () => {
+      live = false;
+    };
+  }, [open, signed, local]);
+  function switchMode(next: typeof mode) {
+    setMode(next);
+    setMessage("");
+    setPassword("");
+  }
   async function action(type: string) {
+    if (busy) return;
+    setBusy(true);
+    setMessage("");
     try {
       if (signed && beforeExit && !(await beforeExit())) return;
       if (["one", "two", "login", "register", "google"].includes(type)) beforeLogin?.();
@@ -65,7 +90,7 @@ export default function Account({
             ? await client.signIn.social({
                 provider: "google",
                 callbackURL,
-                errorCallbackURL: callbackURL + (current ? "&" : "?") + "error=oauth",
+                errorCallbackURL: `${callbackURL}${current ? "&" : "?"}error=oauth`,
               })
             : type === "register"
               ? await client.signUp.email({ email, password, name: email.split("@")[0], callbackURL })
@@ -76,95 +101,192 @@ export default function Account({
                   : await client.signIn.email({ email, password, callbackURL });
       if (result.error) {
         forget();
-        setMessage(result.error.message ?? "Sign-in failed");
+        setMessage(
+          result.error.code === "INVALID_EMAIL_OR_PASSWORD"
+            ? "Email or password didn’t match. New here? Choose Sign up. If you joined with Google, use Google or reset your password."
+            : (result.error.message ?? "Sign-in failed"),
+        );
         return;
       }
       if (type === "register" && result.data && "token" in result.data && result.data.token) {
         window.location.assign(callbackURL);
         return;
       }
+      if (type === "change") {
+        window.history.replaceState(null, "", callbackURL);
+        switchMode("login");
+        setMessage("Password updated. Sign in with your new password.");
+        return;
+      }
       if (type === "reset" || type === "register") {
-        setMessage("Check your inbox if verification is required. Then sign in.");
+        setPassword("");
+        setMessage(
+          type === "reset"
+            ? "Check your inbox for a password reset link."
+            : "Check your inbox to verify your email, then sign in.",
+        );
         return;
       }
       if (type !== "google") window.location.assign(callbackURL);
     } catch {
       forget();
       setMessage("Account service unavailable. Please retry.");
+    } finally {
+      setBusy(false);
     }
   }
+
   const label = signed ? "Account" : "Sign in";
+  const title = signed
+    ? "Your account"
+    : mode === "register"
+      ? "Create your account"
+      : mode === "reset"
+        ? "Reset password"
+        : mode === "change"
+          ? "New password"
+          : "Welcome back";
+  const standard = mode === "login" || mode === "register";
   return (
-    <div className="account" ref={host}>
+    <div className="account">
       <button
         className={compact ? "lab-icon" : undefined}
         aria-label={label}
         title={label}
+        aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={() => {
-          setOpen(!open);
-        }}
+        onClick={() => setOpen(true)}
       >
         {compact ? <CircleUserRound /> : label}
       </button>
       {open && (
-        <section className="popover">
-          {signed ? (
-            <button onClick={() => action("logout")}>Sign out</button>
-          ) : local ? (
-            <>
-              <strong>Local test profiles</strong>
-              {["one", "two"].map((id) => (
-                <button key={id} onClick={() => action(id)}>
-                  Test profile {id}
-                </button>
-              ))}
-            </>
-          ) : configured ? (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                action("login");
-              }}
+        <dialog
+          ref={dialog}
+          className="account-modal"
+          aria-label={title}
+          onClose={() => {
+            setOpen(false);
+            setIdentity("");
+            switchMode(new URLSearchParams(location.search).has("token") ? "change" : "login");
+          }}
+          onPointerDown={(e) => {
+            if (e.target === e.currentTarget) dialog.current?.close();
+          }}
+        >
+          <div className="account-card">
+            <button
+              className="account-close"
+              aria-label="Close account"
+              onClick={() => dialog.current?.close()}
             >
-              <input
-                type="email"
-                placeholder="Email"
-                aria-label="Email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-              <input
-                type="password"
-                placeholder="Password"
-                aria-label="Password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-              {new URLSearchParams(window.location.search).has("token") ? (
-                <button type="button" onClick={() => action("change")}>
-                  Set new password
+              <X size={18} />
+            </button>
+            <Turtle aria-hidden="true" className="account-turtle" />
+            <h2>{title}</h2>
+            {signed ? (
+              <>
+                {identity && <strong>{identity}</strong>}
+                <button className="primary" disabled={busy} onClick={() => action("logout")}>
+                  Sign out
                 </button>
-              ) : (
-                <>
-                  <button type="submit">Sign in with email</button>
-                  <button type="button" onClick={() => action("register")}>
-                    Register
+              </>
+            ) : local ? (
+              <>
+                <strong>Local test profiles</strong>
+                {["one", "two"].map((id) => (
+                  <button key={id} disabled={busy} onClick={() => action(id)}>
+                    Test profile {id}
                   </button>
-                  <button type="button" onClick={() => action("reset")}>
-                    Forgot password
+                ))}
+              </>
+            ) : configured ? (
+              <>
+                {standard && (
+                  <div className="account-options">
+                    <button
+                      disabled={busy}
+                      aria-pressed={mode === "login"}
+                      onClick={() => switchMode("login")}
+                    >
+                      Sign in
+                    </button>
+                    <button
+                      disabled={busy}
+                      aria-pressed={mode === "register"}
+                      onClick={() => switchMode("register")}
+                    >
+                      Sign up
+                    </button>
+                  </div>
+                )}
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    action(mode);
+                  }}
+                >
+                  {mode !== "change" && (
+                    <label>
+                      Email
+                      <input
+                        type="email"
+                        required
+                        autoComplete="email"
+                        placeholder="you@example.com"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                      />
+                    </label>
+                  )}
+                  {mode !== "reset" && (
+                    <label>
+                      Password
+                      <input
+                        type="password"
+                        placeholder={mode === "login" ? "Enter your password" : "Choose a password"}
+                        required
+                        autoComplete={mode === "login" ? "current-password" : "new-password"}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                      />
+                    </label>
+                  )}
+                  <button className="primary" disabled={busy} type="submit">
+                    {busy
+                      ? "Please wait…"
+                      : mode === "login"
+                        ? "Sign in with email"
+                        : mode === "register"
+                          ? "Create account"
+                          : mode === "reset"
+                            ? "Send reset link"
+                            : "Set new password"}
                   </button>
-                  <button type="button" onClick={() => action("google")}>
-                    Continue with Google
+                </form>
+                {(mode === "login" || mode === "reset") && (
+                  <button
+                    className="account-link"
+                    disabled={busy}
+                    onClick={() => switchMode(mode === "reset" ? "login" : "reset")}
+                  >
+                    {mode === "reset" ? "Back to sign in" : "Forgot password?"}
                   </button>
-                </>
-              )}
-            </form>
-          ) : (
-            <span>Connect Neon Auth to sign in. Guest practice is available.</span>
-          )}
-          <span role="status">{message}</span>
-        </section>
+                )}
+                {standard && (
+                  <>
+                    <div className="account-divider">or</div>
+                    <button disabled={busy} onClick={() => action("google")}>
+                      Continue with Google
+                    </button>
+                  </>
+                )}
+              </>
+            ) : (
+              <span>Connect Neon Auth to sign in. Guest practice is available.</span>
+            )}
+            <span role="status">{message}</span>
+          </div>
+        </dialog>
       )}
     </div>
   );

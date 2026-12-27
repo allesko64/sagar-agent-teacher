@@ -1,5 +1,5 @@
 "use client";
-import { LibraryBig, Map as MapIcon, Settings, Star, Volume2, VolumeX } from "lucide-react";
+import { LibraryBig, Settings, Star } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -72,13 +72,7 @@ export function useSound() {
   }
   return { effects, mute, toggle };
 }
-export function Tools({
-  sound,
-  show,
-}: {
-  sound: ReturnType<typeof useSound>;
-  show: (panel: Panel) => void;
-}) {
+export function Tools({ show }: { show: (panel: Panel) => void }) {
   const { go } = useChapterTransition();
   return (
     <>
@@ -95,15 +89,6 @@ export function Tools({
         <LibraryBig aria-hidden="true" />
       </Link>
       <button
-        className="round map-button"
-        onClick={() => show("map")}
-        title="Map"
-        aria-label="Map"
-        aria-haspopup="dialog"
-      >
-        <MapIcon aria-hidden="true" />
-      </button>
-      <button
         className="round guide-button"
         onClick={() => show("guide")}
         title="How to play"
@@ -111,14 +96,6 @@ export function Tools({
         aria-haspopup="dialog"
       >
         i
-      </button>
-      <button
-        className="round"
-        onClick={sound.toggle}
-        title={sound.mute ? "Enable sound" : "Mute sound"}
-        aria-label={sound.mute ? "Enable sound" : "Mute sound"}
-      >
-        {sound.mute ? <VolumeX /> : <Volume2 />}
       </button>
       <button className="round" onClick={() => show("settings")} title="Settings" aria-label="Settings">
         <Settings />

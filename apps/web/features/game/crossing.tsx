@@ -74,7 +74,13 @@ export function useCrossing(sound: Effects) {
       <span className="travel-label">{label}</span>
     </button>
   );
-  return { ocean, button, ready, setReady, trip, travel };
+  // A fast learner can open the lab before the ocean finishes loading.
+  function visitSide(destination: boolean) {
+    if (destination === ocean) return;
+    if (ready === "loading") setOcean(destination);
+    else travel();
+  }
+  return { ocean, button, ready, setReady, trip, visitSide };
 }
 
 export function Crossing({ duration }: { duration: number }) {

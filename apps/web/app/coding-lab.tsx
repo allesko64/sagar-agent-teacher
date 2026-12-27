@@ -20,6 +20,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { stages } from "../features/game/journey";
 import { volumes } from "../features/game/library";
+import { Teaching } from "../features/game/teaching";
 import { draftFile, draftKey } from "../features/game/village";
 import { tasks } from "../lab/catalog";
 import type { Notebook } from "../lab/session";
@@ -35,6 +36,7 @@ export default function CodingLab({
   review,
   close: closeLab,
   proceed,
+  finishTeaching,
 }: {
   notebook: Notebook;
   chapter: number;
@@ -42,7 +44,16 @@ export default function CodingLab({
   review: boolean;
   close: () => void;
   proceed: () => void;
+  finishTeaching?: () => void;
 }) {
+  const teaching = !!finishTeaching;
+  const dialog = useRef<HTMLDialogElement>(null);
+  const backLabel = teaching ? "Back to ocean" : "Back to Sagar";
+  useEffect(() => {
+    const el = dialog.current;
+    el?.showModal();
+    return () => el?.close();
+  }, []);
   const example = chapter === 0 ? tasks[round] : undefined;
   const title = volumes[chapter].title;
   const task = example ?? { file: draftFile(chapter, round), starter: "" };
@@ -70,7 +81,13 @@ export default function CodingLab({
   const conflict = file?.conflict;
   const guest = example && b.imports.includes(example.id);
   const expanded = output || !!guest || !!conflict || !!b.notice || !!error;
-  const toggleReader = collapsed ? "Show lesson" : "Hide lesson";
+  const toggleReader = teaching
+    ? collapsed
+      ? "Show chat"
+      : "Hide chat"
+    : collapsed
+      ? "Show lesson"
+      : "Hide lesson";
   const designNote = review
     ? "You’ve already finished this round."
     : "Confirm a voice recording to add this stage.";
@@ -82,6 +99,7 @@ export default function CodingLab({
     };
   }, [b, example]);
   useEffect(() => {
+    if (teaching) return;
     function onKey(event: KeyboardEvent) {
       if (
         event.key === "Escape" &&
@@ -93,7 +111,7 @@ export default function CodingLab({
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [closeLab]);
+  }, [closeLab, teaching]);
   function edit(value: string) {
     if (example) {
       b.edit(value);
@@ -124,15 +142,15 @@ export default function CodingLab({
       setBusy(false);
     }
   }
-  return (
+  const bench = (
     <div className="bench" data-large={large} data-collapsed={collapsed} data-reading={reading}>
       <header className="labbar">
         <button
           className="lab-icon"
           ref={back}
           onClick={closeLab}
-          title="Back to Sagar"
-          aria-label="Back to Sagar"
+          title={backLabel}
+          aria-label={backLabel}
         >
           <ArrowLeft />
         </button>
@@ -141,12 +159,18 @@ export default function CodingLab({
           Sagar <ChevronRight /> Coding lab <ChevronRight />
         </span>
         <span className="chapter-heading">
-          <span>Chapter {chapter + 1} · </span>
-          {title}
+          {teaching ? (
+            "Teach Bittu"
+          ) : (
+            <>
+              <span>Chapter {chapter + 1} · </span>
+              {title}
+            </>
+          )}
         </span>
         <button className="switch-pane" onClick={() => setReading(!reading)}>
           {reading ? <CodeXml /> : <BookOpen />}
-          {reading ? "Code" : "Read"}
+          {reading ? "Code" : teaching ? "Chat" : "Read"}
         </button>
         <button
           className="lab-icon"
@@ -166,7 +190,9 @@ export default function CodingLab({
         </div>
       </header>
       <div className="lab-split">
-        {example ? (
+        {finishTeaching ? (
+          <Teaching chapter={chapter} title={title} round={round} finish={finishTeaching} />
+        ) : example ? (
           <Lesson locale={b.locale} task={example} />
         ) : (
           <aside className="reader" aria-label="Chapter">
@@ -233,15 +259,17 @@ export default function CodingLab({
               <RotateCcw />
             </button>
             <button className="check-all" disabled={busy} onClick={review ? closeLab : proceed}>
-              {review ? "Close review" : "Teach Bittu"}
+              {teaching ? "Coding lab" : review ? "Close review" : "Teach Bittu"}
             </button>
           </div>
           <div className="lab-tip">
             {diff
               ? "Compare your code with the starter."
-              : review
-                ? "You already finished this round. Practice here at any time."
-                : "Preview · No grading. Explain your code to Bittu to build the next stage."}
+              : teaching
+                ? "Use your code to explain this round to Bittu. Changes save as you type."
+                : review
+                  ? "You already finished this round. Practice here at any time."
+                  : "Preview · No grading. Explain your code to Bittu to build the next stage."}
           </div>
           <div className="editor-row">
             <div className="code">
@@ -315,5 +343,12 @@ export default function CodingLab({
         </article>
       </div>
     </div>
+  );
+  return teaching ? (
+    <dialog className="teaching" aria-label="Teach Bittu" ref={dialog} onCancel={closeLab}>
+      {bench}
+    </dialog>
+  ) : (
+    bench
   );
 }

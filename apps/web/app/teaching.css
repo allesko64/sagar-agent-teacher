@@ -1,4 +1,4 @@
-.bench.teaching {
+dialog.teaching {
   width: 100%;
   height: 100dvh;
   max-width: none;
@@ -6,307 +6,253 @@
   margin: 0;
   overflow: hidden;
 }
-.teaching .chapter-heading {
-  margin-block: 0;
-}
-.voice-language,
-.voice-private,
-.voice-progress,
-.voice-actions,
-.voice-meter {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  color: var(--muted);
-  font-size: 0.94em;
-}
-.voice-language svg,
-.voice-actions svg,
-.voice-workshop svg {
-  width: 18px;
-  height: 18px;
-}
-.voice-language svg {
-  color: #86e6df;
-}
-.voice-split {
-  display: grid;
-  grid-template-columns: 40% 1fr;
+.reader.bittu-chat {
   min-height: 0;
+  font:
+    600 14px / 1.4 Nunito,
+    sans-serif;
+  letter-spacing: normal;
   overflow: auto;
-  overscroll-behavior: contain;
 }
-.voice-lesson,
-.voice-recorder,
-.voice-center {
+.bench[data-large="true"] .bittu-chat {
+  font-size: 17px;
+}
+.bittu-chat .bittu-heading,
+.bittu-heading label,
+.bittu-task,
+.bittu-line,
+.bittu-name,
+.voice-row,
+.voice-live,
+.voice-meter,
+.voice-progress,
+.voice-review,
+.voice-actions {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  text-align: center;
-  position: relative;
-  min-width: 0;
+  gap: 8px;
 }
-.voice-lesson {
-  border-right: 1px solid var(--line);
-  background:
-    radial-gradient(ellipse at 50% 37%, #12788355, transparent 56%),
-    linear-gradient(165deg, #142447, #0d253b 58%, #0b1629);
-  padding: 36px 7% 88px;
+.bittu-chat .bittu-heading {
+  padding: 14px var(--gutter) 8px;
 }
-.voice-art {
-  width: min(95%, 46vh, 456px);
-  aspect-ratio: 1.5;
-  background: center / contain no-repeat;
-  filter: drop-shadow(0 16px 18px #040c2377);
-  animation: afloat 6s ease-in-out infinite;
-}
-@keyframes afloat {
-  50% {
-    transform: translateY(-7px);
-  }
-}
-.voice-prompt {
-  max-width: 35ch;
-  margin-top: clamp(16px, 4vh, 40px);
-}
-.voice-prompt h2,
-.voice-center h2 {
-  font: 400 clamp(28px, 2.6vw, 42px) / 1.15 var(--heading);
-  color: var(--gold);
-  letter-spacing: 0;
+.bittu-chat h2 {
   margin: 0;
+  color: var(--gold);
+  font: 400 1.45em / 1.15 var(--heading);
 }
-.voice-prompt p,
-.voice-center p {
-  margin: 12px 0 0;
-  line-height: 1.55;
-  font-size: var(--reading);
-  color: #c2d1e7;
-  text-wrap: pretty;
+.bittu-heading label {
+  margin-left: auto;
+  gap: 4px;
+  font-size: 13px;
+  color: #dce9ff;
 }
-.teaching .voice-workshop,
-.teaching .voice-actions button {
-  color: #b9cbe5;
-  padding: 9px 12px;
-  font-size: 0.94em;
+.bittu-heading select {
+  max-width: 122px;
+  cursor: pointer;
 }
-.teaching .voice-workshop,
-.voice-private {
-  position: absolute;
-  bottom: clamp(12px, 3vh, 36px);
+.bittu-heading select option {
+  background: var(--surface);
+}
+.bittu-chat svg {
+  height: 18px;
+  width: 18px;
+}
+.bittu-problem {
+  border-bottom: 1px solid var(--line);
+  background: #0a132655;
+}
+.bittu-task {
+  padding: 2px var(--gutter) 14px;
+  gap: 16px;
+  font-size: 1.14em;
+}
+.bittu-task img {
+  width: clamp(55px, 6vw, 86px);
+  height: auto;
+}
+.bittu-history {
+  padding: 4px var(--gutter) 10px;
+  min-height: 90px;
+  overflow: auto;
+  flex: 1;
+  scrollbar-width: thin;
+  scrollbar-color: #41587b transparent;
+  overflow-wrap: anywhere;
+}
+.bittu-line {
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.bittu-line img {
+  margin-top: 3px;
+}
+.bittu-name {
+  font: 400 1.14em / 1.3 var(--heading);
+  color: var(--gold);
+}
+.bittu-name button {
+  height: 26px;
+  width: 26px;
+  color: #bfcee7;
+}
+.bittu-answer {
+  margin: 0 0 6px auto;
+  padding: 5px 12px;
+  border-radius: 14px 4px 14px 14px;
+  width: fit-content;
+  max-width: 88%;
+  background: #20395e;
+}
+.bittu-answer b {
+  color: #bbe6ff;
+  font-size: 13px;
+  margin-left: 10px;
+}
+.bittu-answer button {
+  color: #aeeae9;
+  font-size: 12px;
+  vertical-align: middle;
+}
+.bittu-answer button svg {
+  width: 14px;
+  height: 14px;
+}
+.bittu-answer div {
+  margin-top: 2px;
 }
 .voice-recorder {
-  --accent: #67e9d7;
-  background: radial-gradient(ellipse at center, #11394d55, transparent 65%), #0b1224;
-  padding: 72px 24px;
+  display: grid;
+  gap: 7px;
+  padding: 10px var(--gutter) 14px;
+  border-top: 1px solid var(--line);
+  background: #0b1429;
 }
-.voice-recorder[data-phase="recording"] {
-  --accent: #ff917f;
-}
-.voice-center {
-  padding-top: 44px;
-  width: min(100%, 380px);
-}
-.teaching .voice-main {
-  position: relative;
-  width: clamp(92px, 14vh, 140px);
-  aspect-ratio: 1;
-  background: var(--accent);
-  color: #082330;
-  border-radius: 50%;
-  box-shadow:
-    inset 0 2px 0 #ffffff80,
-    0 8px 42px color-mix(in srgb, var(--accent) 19%, transparent);
-  margin: 0 0 64px;
-  transition: transform 160ms ease;
-}
-.teaching .voice-main:focus-visible {
-  outline: 3px solid white;
-  outline-offset: 5px;
-}
-.teaching .voice-main:enabled:hover {
-  color: #082330;
-  background: color-mix(in srgb, var(--accent) 86%, white);
-  transform: scale(1.04);
-}
-.teaching .voice-main:enabled:active {
-  transform: scale(0.96);
-}
-.voice-main::before,
-.voice-main::after {
-  content: "";
-  position: absolute;
-  inset: -18%;
-  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
-  border-radius: 50%;
-  pointer-events: none;
-}
-.voice-main::after {
-  inset: -38%;
-  opacity: 0.46;
-}
-.voice-recorder[data-phase="recording"] .voice-main::after {
-  animation: voice-ring 1.6s ease-out infinite;
-}
-@keyframes voice-ring {
-  from {
-    transform: scale(0.76);
-    opacity: 0.9;
-  }
-  to {
-    transform: scale(1.1);
-    opacity: 0;
-  }
-}
-.voice-main svg {
-  width: 43%;
-  height: 43%;
-}
-.voice-center h2 {
-  color: #f1f6ff;
-  font-size: clamp(23px, 2vw, 32px);
-}
-.voice-center p {
-  font-size: 1em;
-  margin-top: 6px;
+.voice-recorder small {
+  letter-spacing: normal;
+  font-weight: 600;
   color: var(--muted);
+  font-size: 12px;
 }
-.voice-private {
-  font-size: 0.86em;
-  color: #94a8c7;
-  padding-block: 10px;
+.voice-box {
+  background: #101f39;
+  border: 1px solid #395677;
+  border-radius: 15px;
+  padding: 10px 12px;
 }
-.voice-private svg {
-  width: 15px;
-  height: 16px;
+.voice-recorder[data-phase="recording"] .voice-box {
+  border-color: #63ece0;
+}
+.voice-row {
+  justify-content: space-between;
+}
+.voice-text {
+  max-height: 5.6em;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.voice-live {
+  color: #70eadc;
+  margin-bottom: 5px;
+  font-size: 13px;
+}
+.voice-meter {
+  gap: 2px;
+  height: 22px;
+}
+.voice-meter i {
+  height: 4px;
+  width: 2px;
+  background: currentColor;
+  border-radius: 4px;
 }
 .voice-time {
   font-variant-numeric: tabular-nums;
-  color: #cfdaef;
+  font-size: 12px;
 }
-.voice-meter {
+.bittu-chat .voice-main {
   height: 38px;
-  gap: 4px;
-  margin-block: 8px;
+  width: 38px;
+  flex: none;
+  border-radius: 50%;
+  color: #07192d;
+  background: #65e6d7;
 }
-.voice-meter i {
-  width: 3px;
-  height: 4px;
-  background: var(--accent);
-  border-radius: 8px;
-  transition: height 80ms linear;
+.bittu-chat .voice-review .voice-main {
+  height: 30px;
+  width: 30px;
 }
-.voice-actions {
-  margin-top: 16px;
+.bittu-chat .voice-main:not(:disabled):hover {
+  background: #93f5e7;
+  color: #07192d;
 }
+.voice-review {
+  border-top: 1px solid var(--line);
+  margin-top: 7px;
+  padding-top: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.voice-review h2 {
+  font: inherit;
+  color: var(--muted);
+}
+
 .voice-progress {
-  margin-top: 14px;
+  flex: 1;
+  gap: 4px;
 }
 .voice-progress progress {
-  width: min(130px, 26vw);
+  width: 100%;
+  min-width: 30px;
   height: 6px;
-  accent-color: var(--accent);
+  accent-color: #65e6d7;
 }
-@media (max-width: 720px) and (orientation: portrait) {
-  .voice-split {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr;
-  }
-  .voice-lesson {
-    padding: 18px 22px 8px;
-    border: 0;
-    border-bottom: 1px solid var(--line);
-  }
-  .voice-art {
-    width: min(49%, 18vh);
-  }
-  .voice-prompt {
-    margin-top: 10px;
-  }
-  .voice-prompt h2 {
-    font-size: 26px;
-  }
-  .teaching .voice-workshop {
-    position: static;
-    margin-top: 4px;
-    font-size: 14px;
-  }
-  .voice-recorder {
-    padding: 12px 16px 48px;
-  }
-  .voice-recorder[data-phase="review"] .voice-center {
-    padding-top: 10px;
-  }
-  .voice-recorder[data-phase="review"] .voice-main {
-    margin-bottom: 22px;
-    width: 68px;
-  }
-  .voice-private {
-    bottom: 6px;
-  }
+.voice-actions {
+  margin-left: auto;
 }
-@media (max-height: 670px), (max-width: 720px) {
-  .voice-prompt p {
-    font-size: 16px;
-    line-height: 1.4;
-    margin-top: 6px;
-  }
-  .voice-language {
-    font-size: 14px;
-    gap: 5px;
-  }
-  .voice-center {
-    padding-top: 24px;
-  }
-  .teaching .voice-main {
-    width: 80px;
-    margin-bottom: 40px;
-  }
+.voice-actions button {
+  min-height: 30px;
 }
-@media (max-height: 520px), (max-height: 670px) and (orientation: portrait) {
-  .voice-lesson,
-  .voice-recorder {
-    padding: 14px 14px 48px;
-  }
-  .voice-art {
-    width: min(54%, 33vh);
-  }
-  .voice-prompt {
-    margin: 6px 0 0;
-  }
-  .voice-prompt h2 {
-    font-size: 23px;
-  }
-  .voice-center h2 {
-    font-size: 20px;
-  }
-  .voice-private,
-  .teaching .voice-workshop {
-    bottom: 0;
-    font-size: 13px;
-  }
-  .teaching .voice-main {
-    width: 64px;
-    margin-bottom: 30px;
-  }
-  .voice-actions,
-  .voice-progress {
-    margin-top: 6px;
-  }
+.teaching .bittu-chat .confirm-take {
+  margin: 0;
+  width: 100%;
+  max-width: none;
+  background: var(--gold);
+  color: #291b0f;
+  font-weight: 800;
+  padding: 8px;
 }
-@media (max-height: 670px) and (orientation: portrait) {
-  .voice-art {
-    width: 15vh;
+.bittu-chat .confirm-take:not(:disabled):hover {
+  background: #ffe9b2;
+  color: #291b0f;
+}
+@media (max-width: 480px), (max-height: 600px) {
+  .bittu-chat .bittu-heading {
+    padding: 10px 12px 6px;
   }
-  .voice-lesson {
-    padding-block: 10px 4px;
+  .bittu-chat h2 {
+    font-size: 17px;
   }
-  .teaching .voice-workshop {
-    margin-top: 0;
-  }
-  .voice-private {
+  .bittu-heading label {
     font-size: 12px;
+  }
+  .bittu-task {
+    padding: 0 12px 10px;
+    gap: 10px;
+    font-size: 14px;
+  }
+  .bittu-task img {
+    width: 48px;
+  }
+  .bittu-history {
+    padding-inline: 12px;
+  }
+  .voice-recorder {
+    padding: 8px 12px;
+  }
+  .voice-box {
+    padding: 7px 9px;
   }
 }

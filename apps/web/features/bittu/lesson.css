@@ -1,0 +1,146 @@
+.assessed .awaiting-code {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  padding: 24px;
+  gap: 10px;
+  text-align: center;
+  color: var(--muted);
+}
+.awaiting-code strong {
+  color: white;
+  font: 400 22px / 1.2 var(--heading);
+}
+.awaiting-code svg {
+  color: #66e0d0;
+  margin-bottom: 6px;
+}
+.assessed .revision-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 8px 14px;
+  background: #101a30;
+}
+.assessed .revision-tabs button,
+.assessed .awaiting-code button {
+  padding: 7px 11px;
+  font-size: 14px;
+  color: #bed7fa;
+  border: 1px solid var(--line);
+}
+.assessed .revision-tabs [aria-pressed="true"] {
+  color: white;
+  border-color: #78d9d1;
+  background: #20395e;
+}
+.assessed .bittu-heading .turn-count {
+  margin-left: auto;
+  color: #83e8dd;
+  font-size: 13px;
+}
+.assessed .output-bar {
+  padding: 12px 16px;
+  gap: 14px;
+}
+.assessed .voice-recorder [role="alert"] {
+  color: #ffbd96;
+}
+.assessed .voice-row {
+  min-height: 38px;
+}
+.assessed .bittu-result {
+  border: 1px solid #334765;
+  padding: 12px;
+  border-radius: 12px;
+  background: #121f38;
+  margin-top: 10px;
+}
+.assessed .bittu-result strong {
+  color: var(--gold);
+}
+.assessed .bittu-result summary {
+  padding: 6px 0;
+  color: #98ede2;
+}
+.assessed .bittu-result dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  margin: 4px 0;
+}
+.assessed .bittu-result dd {
+  margin: 0;
+}
+.assessed .bittu-result p {
+  margin: 6px 0;
+}
+.assessed .bittu-history {
+  min-height: 125px;
+}
+.assessed .bittu-result:focus {
+  outline: none;
+}
+.assessed .bittu-chat .bittu-answer b {
+  margin-left: 0;
+}
+.assessed .bittu-history .bittu-answer:has(button) b {
+  margin-left: 10px;
+}
+.assessed .bittu-name button:disabled {
+  opacity: 0.5;
+}
+.assessed .assessment-label {
+  color: var(--muted);
+  font-size: 12px;
+}
+.assessed .bittu-heading label {
+  font-size: 12px;
+}
+@media (max-width: 400px) {
+  .assessed .bittu-heading label svg {
+    display: none;
+  }
+}
+.assessed .bittu-heading select {
+  color: #b6f7ef;
+  border: 1px solid #395677;
+  background: #101f39;
+  padding: 4px 6px;
+  border-radius: 7px;
+  font:
+    700 13px / 1.4 Nunito,
+    sans-serif;
+}
+.assessed .reply-language,
+.assessed .translation-notice {
+  color: #a3bbd9;
+  font:
+    600 12px / 1.4 Nunito,
+    sans-serif;
+}
+.assessed .translation-notice {
+  display: block;
+  margin-top: 4px;
+  color: #ffcf96;
+}
+.assessed .caption-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 8px;
+  color: #b6f7ef;
+}
+.assessed .caption-option input {
+  accent-color: #65e6d7;
+}
+.assessed .bittu-line > div {
+  min-width: 0;
+}
+.assessed .bittu-task > div {
+  overflow-wrap: anywhere;
+}
+.assessed .bittu-chat [dir="auto"] {
+  line-height: 1.5;
+  text-align: start;
+}

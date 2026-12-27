@@ -80,7 +80,7 @@
   scale: 0.68 1;
   transform-origin: right center;
 }
-.library button {
+.library button:not(:where(.account-modal *)) {
   border: 0;
   padding: 0;
   color: inherit;
@@ -135,33 +135,6 @@
   background: var(--ink);
   color: #fff9e7;
   filter: none;
-}
-.library .account .popover {
-  width: min(300px, 86vw);
-  padding: 18px;
-  border: 1px solid #baa583;
-  border-radius: 16px;
-  background: #fbf3df;
-  box-shadow: 0 14px 50px #2e1f0d3d;
-  color-scheme: light;
-  font-size: 14px;
-}
-.library .popover :is(input, button) {
-  border: 1px solid #ccb99b;
-  border-radius: 9px;
-  padding: 10px;
-  background: #fffaf0;
-  font-size: 14px;
-}
-.library .popover input:focus-visible {
-  outline: 2px solid var(--rust);
-}
-.library .popover button:where([type="submit"], :hover) {
-  background: var(--ink);
-  color: #fff9e7;
-}
-.library .popover [role="status"]:empty {
-  display: none;
 }
 .library-utilities svg {
   width: 19px;

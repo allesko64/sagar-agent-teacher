@@ -10,7 +10,11 @@ test("both islands show the same chapter map and preview every reusable design",
   const click = (name: string) => page.getByRole("button", { name, exact: true }).click();
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto("/play?chapter=2");
-  await click("Map");
+  await expect(
+    page.locator(".top").getByRole("button", { name: /^(Map|Mute sound|Enable sound)$/ }),
+  ).toHaveCount(0);
+  await click("Settings");
+  await click("Chapter map");
   const dialog = page.getByRole("dialog");
   await expect(dialog).toHaveAccessibleName("Conditionals and Loops");
   await expect(page.locator(".stage-road li")).toHaveCount(3);
@@ -24,6 +28,9 @@ test("both islands show the same chapter map and preview every reusable design",
   }
   await click("Close");
   await click("Visit Bittu");
+  await expect(
+    page.locator(".top").getByRole("button", { name: /^(Map|Mute sound|Enable sound)$/ }),
+  ).toHaveCount(0);
   await click("Teach Bittu");
   await expect(dialog).toHaveAccessibleName("Conditionals and Loops");
   await expect(dialog).toContainText("0 of 3 stages");
@@ -52,6 +59,7 @@ test("three code and voice pairs construct one building and preserve it while st
       await click("Back to ocean");
       await page.reload();
       await expect(page.locator(".launch")).toHaveAccessibleName(/Teach Bittu.*0\/3/);
+      await expect(page.locator(".dock").getByRole("button", { name: "Teach Bittu" })).toHaveCount(0);
       await page.locator(".launch").click();
     }
     await expect(page.getByRole("button", { name: button })).toHaveCount(0);
@@ -63,7 +71,8 @@ test("three code and voice pairs construct one building and preserve it while st
       new RegExp("Lighthouse.*" + (round + 1) + "/3"),
     );
     await expect(page.locator(".toast")).toContainText(stages[round]);
-    await click("Map");
+    await click("Settings");
+    await click("Chapter map");
     await expect(page.locator(".stage-road [data-progress=done]")).toHaveCount((round + 1) * 2);
     await click("Close");
   }
@@ -73,7 +82,8 @@ test("three code and voice pairs construct one building and preserve it while st
   await click("Fortress");
   await click("Use Fortress");
   await expect(page.locator(".launch")).toHaveAccessibleName(/Fortress.*3\/3/);
-  await click("Map");
+  await click("Settings");
+  await click("Chapter map");
   await click("Review round 1");
   await click("Back to Sagar");
   await expect(page.locator(".hud")).toHaveText("30 XP15 coins");

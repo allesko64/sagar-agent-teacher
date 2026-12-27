@@ -12,6 +12,7 @@ async function enter(page: Page) {
   await button(page, "Buildings").click();
   await button(page, "Choose Palace").click();
   const code = button(page, "Code");
+  await expect(page.locator(".labbar")).toBeVisible();
   if (await code.isVisible()) await code.click();
   await button(page, "Teach Bittu").click();
   await expect(page.getByRole("dialog")).toContainText("Any language");
@@ -41,7 +42,7 @@ test("practice records locally, plays back, deletes and releases the microphone"
   const take = page.locator(".teaching audio");
   await expect(root).not.toHaveAttribute("data-mic", "live");
   await expect(
-    page.locator(".teaching input, .teaching textarea, .teaching [contenteditable]"),
+    page.locator(".bittu-chat input, .bittu-chat textarea, .bittu-chat [contenteditable]"),
   ).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await button(page, "Start recording").click();
@@ -85,7 +86,43 @@ test("mobile microphone denial offers a retry without a typing fallback", async 
     page.getByText("Allow microphone access in your browser, then try again."),
   ).toBeInViewport();
   await expect(button(page, "Start recording")).toBeEnabled();
-  await expect(page.getByRole("textbox")).toHaveCount(0);
+  await expect(page.locator(".bittu-chat").getByRole("textbox")).toHaveCount(0);
   await button(page, "Back to ocean").click();
   await expect(button(page, "Teach Bittu")).toBeVisible();
+});
+
+test("live captions and compact voice history stay beside the active draft", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "SpeechRecognition", {
+      value: class {
+        onresult?: (event: unknown) => void;
+        start() {
+          this.onresult?.({ results: [[{ transcript: "I check the kind first." }]] });
+        }
+        abort() {}
+      },
+    });
+  });
+  await enter(page);
+  const chat = page.locator(".bittu-chat");
+  await expect(chat).toBeVisible();
+  await expect(page.locator(".teaching .filename")).toContainText("01-decision.js");
+  await page.getByLabel("Live captions").selectOption("en-IN");
+  for (let i = 0; i < 2; i++) {
+    await button(page, "Start recording").click();
+    await expect(page.locator(".voice-text")).toHaveText("I check the kind first.");
+    await expect(page.locator(".voice-time")).toHaveText(/00:0[1-9]/);
+    await button(page, "Stop recording").click();
+    await button(page, "Send recording").click();
+  }
+  await expect(chat.locator(".bittu-answer")).toHaveCount(2);
+  await expect(chat.locator(".bittu-line")).toHaveCount(3);
+  await expect(chat.locator(".bittu-history")).toHaveCSS("font-size", "14px");
+  await expect(chat.locator(".bittu-line").first()).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize({ width: 375, height: 667 });
+  await expect(chat.locator(".bittu-line").first()).toBeInViewport({ ratio: 1 });
+  await button(page, "Code").click();
+  await expect(page.locator(".teaching .workspace")).toBeVisible();
+  await button(page, "Chat").click();
+  await expect(chat.locator(".bittu-answer")).toHaveCount(2);
 });

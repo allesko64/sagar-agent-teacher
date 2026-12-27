@@ -16,7 +16,7 @@ function micError(error: unknown) {
   return "Couldn’t record. Check your microphone and try again.";
 }
 
-type Take = { url: string; seconds: number };
+type Take = { blob: Blob; url: string; seconds: number };
 type State =
   | { phase: "idle"; error?: string }
   | { phase: "requesting" | "finishing" }
@@ -106,7 +106,7 @@ export function useRecording() {
           return;
         }
         const blob = new Blob(chunks, { type: chunks[0].type || recorder.mimeType });
-        setState({ phase: "review", take: { url: URL.createObjectURL(blob), seconds } });
+        setState({ phase: "review", take: { blob, url: URL.createObjectURL(blob), seconds } });
       };
       recorder.start();
       setState({ phase: "recording", stream, started });

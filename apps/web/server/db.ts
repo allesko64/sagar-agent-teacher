@@ -13,7 +13,9 @@ export async function migration() {
   const dir = process.cwd().replaceAll("\\", "/").endsWith("/apps/web")
     ? "server/migrations/"
     : "apps/web/server/migrations/";
-  const files = await Promise.all(["001.sql", "002.sql"].map((f) => readFile(dir + f, "utf8")));
+  const files = await Promise.all(
+    ["001.sql", "002.sql", "003.sql"].map((f) => readFile(dir + f, "utf8")),
+  );
   return files.join("\n");
 }
 export async function fixture(dir?: string): Promise<DB> {
