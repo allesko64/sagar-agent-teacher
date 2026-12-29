@@ -1,8 +1,9 @@
-import type { Breakdown, Cue, View } from "../../bittu/contract";
+import type { Breakdown, Cue, Transcript, View } from "../../bittu/contract";
+import { providerLanguage } from "../../bittu/languages";
 import { boot } from "../../runner/exercise";
 import { Problem } from "../service";
 import { dialogue, questionText } from "./prompts";
-import type { Attempt, Evaluate, Lesson, Marks, Speech } from "./types";
+import type { Attempt, Evaluate, Lesson, Marks } from "./types";
 import { validateSpeech } from "./validation";
 
 export function begin(lesson: Lesson, context: Cue[]): Attempt {
@@ -68,7 +69,7 @@ function score(attempt: Attempt, verified: boolean): Breakdown {
 export async function respond(
   lesson: Lesson,
   previous: Attempt,
-  speech: Speech,
+  speech: Transcript,
   evaluate: Evaluate,
 ): Promise<Attempt> {
   const answer = validateSpeech(speech.text);
@@ -76,13 +77,14 @@ export async function respond(
   const a = structuredClone(previous);
   const v = a.view;
   if (v.status !== "explain" && v.status !== "debug") throw new Problem(409, "This attempt has ended.");
-  const result = await evaluate({ lesson, attempt: a, answer, language });
+  const result = await evaluate({ lesson, attempt: a, answer, language: providerLanguage(language) });
   if (!result.relevant) throw new Problem(422, dialogue.offTopic);
   let intro = dialogue.first;
   const before = a.fault;
   v.messages.push({ role: "learner", text: answer, language });
   v.revision++;
   delete v.repaired;
+  delete v.previousCode;
   if (v.status === "explain") {
     a.opening = result.opening;
     a.style = result.style;
@@ -91,8 +93,9 @@ export async function respond(
   } else {
     const corrected = result.edit === "repair" && result.marks.solution;
     const marks = { ...result.marks, solution: corrected };
-    a.marks.push(marks);
+    a.marks.push({ ...marks, fault: before });
     if (corrected) {
+      v.previousCode = previous.view.code;
       v.repaired = lesson.program(a.style, -1);
       if (marks.diagnosis) a.mastered.push(before);
     }

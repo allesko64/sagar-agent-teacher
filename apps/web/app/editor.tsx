@@ -1,8 +1,9 @@
 "use client";
 import Editor, { DiffEditor, loader, type Monaco } from "@monaco-editor/react";
 import type { editor } from "monaco-editor";
-import { useEffect } from "react";
-import { type Task, version } from "../lab/catalog";
+import { useEffect, useEffectEvent } from "react";
+import { diffColors, inlineDiff } from "../features/code-diff";
+import { version } from "../lab/catalog";
 
 loader.config({ paths: { vs: "/runtime/vs" } });
 function setupTheme(monaco: Monaco) {
@@ -11,6 +12,7 @@ function setupTheme(monaco: Monaco) {
     inherit: true,
     rules: [{ token: "comment", foreground: "81AE9F" }],
     colors: {
+      ...diffColors,
       // Let the shared sky tint show through the editor and line-number gutter.
       "editor.background": "#00000000",
       "editorGutter.background": "#00000000",
@@ -28,19 +30,26 @@ function setupTheme(monaco: Monaco) {
   });
 }
 export default function Code({
-  task,
+  file,
+  original,
   source,
   edit,
+  readOnly,
   diff,
   large,
 }: {
-  task: Pick<Task, "file" | "starter">;
+  file: string;
+  original: string;
   source: string;
   edit: (value: string) => void;
+  readOnly: boolean;
   diff: boolean;
   large: boolean;
 }) {
-  const path = version + "/" + task.file;
+  const path = `${version}/${file}`;
+  const editDiff = useEffectEvent((value: string) => {
+    if (value !== source) edit(value);
+  });
   useEffect(
     () => () => {
       // Let the child editor detach both models before disposing the session's buffers.
@@ -57,6 +66,8 @@ export default function Code({
     [],
   );
   const options = {
+    readOnly,
+    domReadOnly: readOnly,
     fontSize: large ? 20 : 17,
     lineHeight: large ? 31 : 25,
     lineNumbersMinChars: 3,
@@ -77,16 +88,20 @@ export default function Code({
   };
   return diff ? (
     <DiffEditor
-      originalModelPath={version + "/starter/" + task.file}
+      originalModelPath={`${version}/starter/${file}`}
       modifiedModelPath={path}
       keepCurrentOriginalModel
       keepCurrentModifiedModel
       theme="sagar"
       beforeMount={setupTheme}
-      original={task.starter}
+      original={original}
       modified={source}
       language="javascript"
-      options={{ ...options, readOnly: true, renderSideBySide: false, renderOverviewRuler: false }}
+      options={{ ...options, ...inlineDiff }}
+      onMount={(diff) => {
+        const current = diff.getModifiedEditor();
+        current.onDidChangeModelContent(() => editDiff(current.getValue()));
+      }}
     />
   ) : (
     <Editor

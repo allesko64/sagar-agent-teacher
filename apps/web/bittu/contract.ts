@@ -1,4 +1,4 @@
-import type { Language } from "./languages";
+import type { ResponseMode } from "./languages";
 
 // Public topic metadata only. No answer keys, hidden inputs or grading instructions.
 export const chapters = [{ chapter: 1, topic: "loops", rounds: 3 }] as const;
@@ -33,16 +33,27 @@ export type Breakdown = {
   verification: number;
   total: number;
 };
-export type Message = { role: "learner" | "bittu"; text: string; language?: Language };
+export type ReviewNote = {
+  turn: number | null;
+  title: string;
+  english: string;
+  local?: string;
+};
+export type ScoreReview = { language: ResponseMode; notes: ReviewNote[] };
+export type Transcript = { text: string; language: ResponseMode };
+export type Message =
+  ({ role: "learner" } & Transcript) | { role: "bittu"; text: string; language?: ResponseMode };
 export type View = {
   id: string;
   revision: number;
   problem: string;
-  language?: Language;
+  language?: ResponseMode;
   translationFallback?: boolean;
   summary: string;
   messages: Message[];
   code: string;
+  /** Bittu's last displayed attempt, before the learner's repair. */
+  previousCode?: string;
   repaired?: string;
   questions: number;
   status: "explain" | "debug" | "passed" | "retry";

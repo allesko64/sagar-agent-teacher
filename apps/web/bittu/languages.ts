@@ -1,4 +1,4 @@
-// Provider codes are shared by speech recognition, translation and the language menu.
+// Provider codes stay separate from the response styles in the lesson menu.
 export const languages = {
   "en-IN": "English",
   "as-IN": "Assamese",
@@ -26,14 +26,49 @@ export const languages = {
 } as const;
 
 export type Language = keyof typeof languages;
-export type Preference = Language | "auto";
+
+export const mixedModes = {
+  hinglish: "hi-IN",
+  "hinglish-deva": "hi-IN",
+  "bn-IN-mixed": "bn-IN",
+  "gu-IN-mixed": "gu-IN",
+  "kn-IN-mixed": "kn-IN",
+  "ml-IN-mixed": "ml-IN",
+  "mr-IN-mixed": "mr-IN",
+  "od-IN-mixed": "od-IN",
+  "pa-IN-mixed": "pa-IN",
+  "ta-IN-mixed": "ta-IN",
+  "te-IN-mixed": "te-IN",
+} as const satisfies Record<string, Language>;
+
+export type ResponseMode = Language | keyof typeof mixedModes;
+export type Preference = ResponseMode | "auto";
 
 export function isLanguage(value: unknown): value is Language {
   return typeof value === "string" && Object.hasOwn(languages, value);
 }
 
-export function browserLanguage(code: Language) {
+export function isResponseMode(value: unknown): value is ResponseMode {
+  return isLanguage(value) || (typeof value === "string" && Object.hasOwn(mixedModes, value));
+}
+
+export function providerLanguage(mode: ResponseMode): Language {
+  return isLanguage(mode) ? mode : mixedModes[mode];
+}
+
+export function modeName(mode: ResponseMode) {
+  if (mode === "hinglish") return "Hinglish (Roman)";
+  if (mode === "hinglish-deva") return "Hinglish (देवनागरी)";
+  return isLanguage(mode) ? languages[mode] : `${languages[mixedModes[mode]]} + English`;
+}
+
+export function browserLanguage(mode: ResponseMode) {
+  const code = providerLanguage(mode);
   return code === "od-IN" ? "or-IN" : code;
+}
+
+export function textLanguage(mode: ResponseMode) {
+  return mode === "hinglish" ? "hi-Latn-IN" : browserLanguage(mode);
 }
 
 export function detectedLanguage(value: unknown): Language {
@@ -55,6 +90,6 @@ const voices = new Set<Language>([
   "pa-IN",
   "od-IN",
 ]);
-export function hasVoice(language: Language) {
-  return voices.has(language);
+export function hasVoice(mode: ResponseMode) {
+  return voices.has(providerLanguage(mode));
 }

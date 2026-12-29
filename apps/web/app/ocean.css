@@ -1,4 +1,7 @@
-.at-sea .sky,
+.at-sea .sky {
+  visibility: hidden;
+  animation-play-state: paused;
+}
 .at-sea .hud {
   display: none;
 }
@@ -62,23 +65,18 @@
   }
 }
 .portal {
+  position: relative;
   display: grid;
+  width: var(--orb-size);
+  height: var(--orb-size);
+  padding: 0;
   border-radius: 50%;
-  border: 3px solid #ffdf8d;
-  width: 74px;
-  aspect-ratio: 1;
+  border: 2px solid #ffdf8d;
   background: radial-gradient(circle at 40% 20%, #80fbff, #089eaf 52%, #025767 80%);
   box-shadow:
-    inset 0 0 0 3px #532c19,
+    inset 0 0 0 2px #532c19,
     0 3px #a74d13,
     0 5px 10px #08092099;
-}
-.portal {
-  position: absolute;
-  z-index: 4;
-  right: calc(clamp(16px, 3.1vw, 64px) + 93px);
-  bottom: max(27px, env(safe-area-inset-bottom));
-  padding: 0;
 }
 .portal[aria-disabled="true"] {
   filter: saturate(0.5);
@@ -87,13 +85,10 @@
   background-size: 290% auto;
   background-position: 13% 72%;
   background-repeat: no-repeat;
-}
-.portal-face {
   border-radius: 50%;
   margin: 2px;
 }
 .portal[data-ocean="true"] {
-  right: clamp(16px, 3.1vw, 64px);
   background: radial-gradient(#713fbd, #14254c);
 }
 .portal[data-ocean="true"] .portal-face {
@@ -102,8 +97,8 @@
 }
 .portal svg {
   position: absolute;
-  right: -8%;
-  bottom: -7%;
+  right: -2px;
+  bottom: -2px;
   width: 46%;
   height: 46%;
   padding: 4%;
@@ -131,7 +126,7 @@
   pointer-events: none;
   transition: opacity 0.15s;
 }
-.portal[data-ocean="true"] .travel-label {
+.portal .travel-label {
   left: auto;
   right: 0;
   transform: none;
@@ -147,52 +142,93 @@
   }
 }
 @media (max-width: 779px), (max-height: 550px) {
-  .portal {
-    width: 56px;
-    right: calc(clamp(16px, 3.1vw, 64px) + 68px);
-  }
-  .portal[data-ocean="true"] {
-    right: 18px;
-  }
   .chalkboard .travel-label {
     left: auto;
     right: -6px;
     transform: none;
   }
 }
-@media (max-height: 550px) {
-  .portal {
-    bottom: 12px;
-    width: 48px;
-  }
-}
-@media (max-width: 365px) {
-  .portal {
-    width: 46px;
-    right: 76px;
-  }
-}
-/* One timeline for the camera, bolt and six banks of clouds. The opaque
-   middle of the wipe covers the base swap even in portrait view. */
+/* The mist is opaque where the two camera moves meet. Keep that frame until
+   Phaser has drawn the destination, including the matching marker positions. */
 .crossing {
   position: absolute;
   inset: 0;
   z-index: 60;
   overflow: hidden;
-  animation: dim-world var(--travel) ease-in-out both;
+  pointer-events: auto;
 }
-.crossing ~ .world {
-  animation: cross-camera var(--travel) linear both;
+.crossing ~ :is(.world, .top, .map-tools, .map-overlay) {
+  --camera: fly-in var(--travel) cubic-bezier(0.42, 0, 0.38, 1) both;
+  --controls: hide-controls var(--travel) ease-in-out both;
+  --lift: -3%;
   pointer-events: none;
 }
-/* These containers persist across the swap, so their fades share the same clock. */
-.crossing ~ :is(.top, .portal, .map-tools, .map-overlay) {
-  animation: cross-controls var(--travel) ease-in-out both;
-  pointer-events: none;
+.crossing[data-to="sky"] ~ :is(.world, .map-overlay) {
+  --lift: 3%;
+}
+.crossing[data-phase="arrive"] ~ :is(.world, .top, .map-tools, .map-overlay) {
+  --camera: settle-in var(--travel) cubic-bezier(0.2, 0.54, 0.25, 1) both;
+  --controls: show-controls var(--travel) ease-in-out both;
+}
+/* Phaser measures .world for RESIZE. Transforming the host would resize the
+   canvas mid-flight and snap the camera back to a different center. */
+.crossing ~ .world canvas {
+  animation: var(--camera);
+}
+.crossing ~ .map-overlay {
+  position: absolute;
+  inset: 0;
+  animation: var(--camera), var(--controls);
+}
+.crossing ~ :is(.top, .map-tools) {
+  animation: var(--controls);
 }
 .crossing ~ .map-overlay[inert] .markers {
   visibility: visible;
 }
+/* On the way to a lesson, avoid flashing the map buttons behind the dialog. */
+main[data-opening] > :is(.top, .map-tools, .map-overlay) {
+  visibility: hidden;
+}
+main[data-opening] .map-overlay[inert] .markers {
+  visibility: hidden;
+}
+@keyframes fly-in {
+  from {
+    transform: none;
+  }
+  to {
+    transform: translateY(var(--lift)) scale(1.115);
+  }
+}
+@keyframes settle-in {
+  from {
+    transform: translateY(calc(-1 * var(--lift))) scale(1.115);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes hide-controls {
+  0% {
+    opacity: 1;
+  }
+  30%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes show-controls {
+  0%,
+  43% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.crossing::before,
 .crossing > div,
 .crossing svg,
 .clouds i {
@@ -201,16 +237,43 @@
   width: 100%;
   height: 100%;
 }
+.crossing::before {
+  content: "";
+  background: radial-gradient(ellipse, #2b1a4e73, #10092eda);
+  animation: twilight var(--travel) ease-in-out both;
+}
+.crossing[data-phase="arrive"]::before,
+.crossing[data-phase="arrive"] > :not(.mist, .clouds) {
+  display: none;
+}
+@keyframes twilight {
+  0%,
+  94%,
+  100% {
+    opacity: 0;
+  }
+  34%,
+  45% {
+    opacity: 0.9;
+  }
+}
 .charge {
-  background: radial-gradient(
-    ellipse closest-side,
-    #fff2a6da,
-    transparent 48%,
-    #ffbe285e 59%,
-    transparent 68%
-  );
-  mix-blend-mode: screen;
-  animation: charge var(--travel) both;
+  background: radial-gradient(closest-side, #fff2a6bf, #ffbe2840 42%, transparent 75%);
+  animation: charge var(--travel) ease-in-out both;
+}
+@keyframes charge {
+  0% {
+    opacity: 0;
+    transform: scale(1.3);
+  }
+  38% {
+    opacity: 0.9;
+  }
+  50%,
+  100% {
+    opacity: 0;
+    transform: scale(0.36);
+  }
 }
 .strike {
   filter: drop-shadow(0 0 5px #ffad18);
@@ -218,43 +281,51 @@
 .bolt-wave {
   animation: lightning var(--travel) linear calc(var(--travel) * var(--lag)) both;
 }
+@keyframes lightning {
+  0% {
+    opacity: 0;
+    clip-path: inset(0 0 100%);
+  }
+  4.5% {
+    opacity: 0.93;
+    clip-path: inset(0 0 48%);
+  }
+  7%,
+  11% {
+    opacity: 0.93;
+    clip-path: inset(0);
+  }
+  29%,
+  100% {
+    opacity: 0;
+    clip-path: inset(0);
+  }
+}
 .impact {
   background:
-    radial-gradient(ellipse 45% 2%, #ffffef 0%, #ffd473b0 22%, transparent 92%),
-    radial-gradient(ellipse 8% 54%, #ffffef 0%, #ffdd7785 26%, transparent 90%),
-    radial-gradient(
-      ellipse closest-side,
-      #fffef2 2%,
-      #fff6ae 8%,
-      #ffbf48ab 25%,
-      #ff970f20 62%,
-      transparent 91%
-    );
-  animation: impact var(--travel) linear both;
+    radial-gradient(ellipse 45% 2%, #ffffef, #ffd473a0 22%, transparent 92%),
+    radial-gradient(ellipse 8% 54%, #ffffef, #ffdd7775 26%, transparent 90%),
+    radial-gradient(closest-side, #fffef2 2%, #fff6ae 8%, #ffbf48ab 25%, transparent 86%);
+  animation: impact var(--travel) ease-in-out both;
 }
 @keyframes impact {
   0%,
-  15% {
+  27% {
     opacity: 0;
-    transform: scale(0.28);
+    transform: scale(0.4);
   }
-  26% {
-    opacity: 0.64;
-    transform: scale(0.76);
+  44% {
+    opacity: 0.9;
+    transform: scale(0.95);
   }
-  28%,
-  31% {
-    opacity: 1;
-    transform: scale(1.14);
-  }
-  46%,
+  79%,
   100% {
     opacity: 0;
-    transform: scale(1.6);
+    transform: scale(1.65);
   }
 }
 .sparks {
-  animation: gather var(--travel) linear both;
+  animation: gather var(--travel) ease-in-out both;
 }
 .sparks i {
   position: absolute;
@@ -267,54 +338,118 @@
   box-shadow: 0 0 12px #ffb025;
 }
 @keyframes gather {
-  0%,
-  9% {
+  0% {
     opacity: 0;
     transform: scale(1.35) rotate(-16deg);
   }
-  16% {
-    opacity: 1;
+  24% {
+    opacity: 0.9;
   }
-  28% {
-    transform: scale(0.07) rotate(18deg);
-    opacity: 0.94;
+  44% {
+    transform: scale(0.12) rotate(18deg);
+    opacity: 0.96;
   }
-  34% {
-    opacity: 1;
-  }
-  44%,
+  75%,
   100% {
-    transform: scale(1.75) rotate(31deg);
+    transform: scale(1.55) rotate(36deg);
     opacity: 0;
   }
 }
 .shock {
   background: radial-gradient(
-    ellipse closest-side,
-    transparent 50%,
-    #fffeca9c 59%,
-    #ffcb43 61%,
+    closest-side,
+    transparent 48%,
+    #fffeca78 58%,
+    #ffdb7480 60%,
     transparent 65%
   );
-  animation: shock var(--travel) linear both;
+  animation: shock var(--travel) ease-out both;
 }
 .shock.echo {
-  animation-delay: calc(var(--travel) * 0.045);
-  background: radial-gradient(ellipse closest-side, transparent 56%, #fff4b5aa 59%, transparent 60%);
+  animation-delay: calc(var(--travel) * 0.06);
+  background: radial-gradient(closest-side, transparent 56%, #fff4b58a 59%, transparent 61%);
+}
+@keyframes shock {
+  0%,
+  41% {
+    opacity: 0;
+    transform: scale(0.08);
+  }
+  51% {
+    opacity: 0.86;
+  }
+  80%,
+  100% {
+    opacity: 0;
+    transform: scale(2.35);
+  }
 }
 .mist {
-  background: linear-gradient(#ffedbd, #fff1db 45%, #c7c5f0);
-  animation: mist var(--travel) both;
+  background: radial-gradient(ellipse, #fff5d0, #ffcfa1 36%, #a49bdf 78%, #718ad0);
+  animation: veil-in var(--travel) ease-in-out both;
+}
+.crossing[data-phase="arrive"] .mist {
+  animation: veil-out var(--travel) ease-in-out both;
+}
+@keyframes veil-in {
+  0%,
+  40% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes veil-out {
+  0% {
+    opacity: 1;
+  }
+  75%,
+  100% {
+    opacity: 0;
+  }
 }
 .clouds i {
   background: var(--cloud) center / 100% 100% no-repeat;
-  width: max(93vw, 100vh);
+  width: max(93vw, 90vh);
   height: max(78vh, 60vw);
   inset: auto;
   left: 50%;
   top: 50%;
-  animation: billow var(--travel) cubic-bezier(0.38, 0, 0.22, 1) both;
-  will-change: transform;
+  --closed: translate(-50%, -50%) translate(var(--dx), var(--dy)) rotate(var(--a));
+  --open: translate(-50%, -50%) translate(var(--x), var(--y)) rotate(var(--a));
+  animation: clouds-in var(--travel) cubic-bezier(0.27, 0, 0.25, 1) both;
+}
+:where(.crossing[data-phase="arrive"]) .clouds i {
+  animation: clouds-out var(--travel) cubic-bezier(0.38, 0, 0.32, 1) both;
+}
+@keyframes clouds-in {
+  0%,
+  33% {
+    opacity: 0;
+    transform: var(--open);
+  }
+  66% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: var(--closed);
+  }
+}
+@keyframes clouds-out {
+  0% {
+    opacity: 1;
+    transform: var(--closed);
+  }
+  40% {
+    opacity: 1;
+  }
+  97%,
+  100% {
+    opacity: 0;
+    transform: var(--open) scale(1.14);
+  }
 }
 .clouds i:nth-child(1) {
   --x: -110%;
@@ -357,210 +492,4 @@
   --a: 12deg;
   --dx: -19%;
   --dy: 49%;
-}
-@keyframes dim-world {
-  0%,
-  50%,
-  100% {
-    background-color: transparent;
-  }
-  15%,
-  32% {
-    background-color: #10082acd;
-  }
-}
-@keyframes cross-controls {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  16%,
-  76% {
-    opacity: 0;
-  }
-}
-@keyframes cross-camera {
-  0% {
-    transform: scale(1);
-    animation-timing-function: ease-in-out;
-  }
-  16%,
-  27% {
-    transform: scale(0.92);
-  }
-  29% {
-    transform: translate(0.8vmin, -0.8vmin) scale(1.025);
-  }
-  31% {
-    transform: translate(-0.55vmin, 0.45vmin) scale(1.012);
-  }
-  33% {
-    transform: translate(0.3vmin, 0.16vmin) scale(1.005);
-  }
-  36% {
-    transform: scale(0.985);
-    animation-timing-function: ease-in-out;
-  }
-  60% {
-    transform: scale(1.08);
-    animation-timing-function: cubic-bezier(0.24, 0, 0.22, 1);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-@keyframes charge {
-  0%,
-  8% {
-    opacity: 0;
-    transform: scale(1.45);
-  }
-  25% {
-    opacity: 0.88;
-    transform: scale(0.72);
-  }
-  32%,
-  100% {
-    opacity: 0;
-    transform: scale(0.1);
-  }
-}
-@keyframes lightning {
-  0% {
-    opacity: 0;
-    clip-path: inset(0 0 100%);
-  }
-  1% {
-    opacity: 1;
-  }
-  4.5% {
-    opacity: 1;
-    clip-path: inset(0 0 48%);
-  }
-  6%,
-  10% {
-    opacity: 1;
-    clip-path: inset(0);
-  }
-  20%,
-  100% {
-    opacity: 0;
-    clip-path: inset(0);
-  }
-}
-@keyframes shock {
-  0%,
-  27% {
-    opacity: 0;
-    transform: scale(0.05);
-  }
-  30% {
-    opacity: 1;
-  }
-  44%,
-  100% {
-    opacity: 0;
-    transform: scale(2.65);
-  }
-}
-@keyframes mist {
-  0%,
-  35%,
-  79%,
-  100% {
-    opacity: 0;
-  }
-  52%,
-  64% {
-    opacity: 1;
-  }
-}
-@keyframes billow {
-  0%,
-  35% {
-    transform: translate(-50%, -50%) translate(var(--x), var(--y)) rotate(var(--a));
-  }
-  55%,
-  59% {
-    transform: translate(-50%, -50%) translate(var(--dx), var(--dy)) rotate(var(--a));
-  }
-  90%,
-  100% {
-    transform: translate(-50%, -50%) translate(var(--x), var(--y)) rotate(var(--a)) scale(1.12);
-  }
-}
-
-dialog.win-card {
-  width: min(94vw, 560px);
-}
-.win-card .sheet {
-  padding: 18px 22px 24px;
-}
-.win-card .sheet .close {
-  z-index: 1;
-}
-.win-picture {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 16 / 9;
-  margin-bottom: 14px;
-  overflow: hidden;
-  border-radius: 18px;
-  border: 2px solid #d7a85f;
-  background: #18284a;
-}
-.win-picture img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.win-picture svg {
-  width: 64px;
-  height: 64px;
-  color: var(--gold);
-}
-.win-card p {
-  margin: 4px 0 8px;
-}
-.win-actions {
-  display: flex;
-  justify-content: center;
-  gap: 10px;
-  margin-top: 14px;
-}
-.win-actions > * {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 18px;
-  border: 1px solid #55719c;
-  border-radius: 14px;
-  background: #1c2e50;
-  color: #eef5ff;
-  font: 800 16px var(--round);
-  text-decoration: none;
-}
-.win-actions > *:hover {
-  background: #29426f;
-}
-.win-actions svg {
-  width: 18px;
-  height: 18px;
-}
-.sheet .plain {
-  margin-top: 14px;
-  background: none;
-  border: 0;
-  box-shadow: none;
-  color: #ade9e6;
-  text-decoration: underline;
-}
-@media (max-height: 640px) {
-  .win-picture {
-    max-height: 38dvh;
-    margin-inline: auto;
-  }
 }

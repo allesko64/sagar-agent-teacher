@@ -40,10 +40,13 @@ export async function run(job: Job): Promise<Outcome[]> {
         return { error: "runtime", trace };
       }
       init.value.dispose();
-      const arg = { classify: "input", dispatch: "input.call", loop: "input.limit" }[type];
-      const result = vm.evalCode(
-        job.source + "\n;((input)=>JSON.stringify(solve(" + arg + ")))(" + fixture + ")",
-      );
+      const call = {
+        classify: "solve(input)",
+        dispatch: "solve(input.call)",
+        loop: "solve(input.limit)",
+        collect: "collect(input)",
+      }[type];
+      const result = vm.evalCode(`${job.source}\n;((input)=>JSON.stringify(${call}))(${fixture})`);
       if (result.error) {
         const name = vm.getProp(result.error, "name");
         const syntax = vm.getString(name) === "SyntaxError";

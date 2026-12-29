@@ -11,10 +11,13 @@ export const art = {
   seaLife: "/game/ocean-life.webp",
   cloud: "/game/cloud.webp",
 };
-export const crossingMs = { first: 3600, repeat: 2400 };
+export const crossingMs = {
+  first: { depart: 1500, arrive: 1250 },
+  repeat: { depart: 1100, arrive: 950 },
+};
 export const thunderClip = { path: "/game/thunder-strike-3s.mp3", impactSeconds: 0.2 };
-// Fraction of the crossing at which each pair, then the central bolt, lands.
-export const strikeBeats = [0.17, 0.21, 0.245, 0.28] as const;
+// Fraction of the departure at which each pair, then the central bolt, lands.
+export const strikeBeats = [0.26, 0.32, 0.38, 0.44] as const;
 export const starSpots = [
   [0.125, 0.72],
   [0.87, 0.28],
@@ -44,8 +47,9 @@ export const plots = [
   plot(0, 0, "center"),
   plot(-5, 5, "left"),
   plot(5, -5, "right"),
-  plot(5, 5, "front"),
+  plot(6, 3, "front right"),
   plot(-4, -4, "back"),
+  plot(3, 6, "front left"),
 ];
 export type Landmark = `chapter-${number}`;
 export function framing(width: number, height: number) {

@@ -5,7 +5,8 @@ import { parseModels } from "../apps/web/server/bittu/sarvam";
 import { openAttempt, playbackLine, submit } from "../apps/web/server/bittu/store";
 import { topics } from "../apps/web/server/bittu/topics";
 import type { Assessment, Evaluate } from "../apps/web/server/bittu/types";
-import { audioFile, bounded, parseStart, validateSpeech } from "../apps/web/server/bittu/validation";
+import { audioFile, parseStart, validateSpeech } from "../apps/web/server/bittu/validation";
+import { bounded } from "../apps/web/server/http";
 import { type DB, fixture } from "../apps/web/server/db";
 
 const lesson = topics.loops.lessons[0];
@@ -67,8 +68,10 @@ describe("voice assessment", () => {
     expect(first.view.questions).toBe(1);
     expect(first.view.code).toContain("while");
     expect(first.view.code).not.toContain("i++");
+    expect(first.view.previousCode).toBeUndefined();
     const second = await next(first);
     expect(second.view.status).toBe("debug");
+    expect(second.view.previousCode).toBe(first.view.code);
     expect(second.view.repaired).toContain("i++");
     expect(second.view.code).toContain("i <= n");
     const done = await next(second);
@@ -80,7 +83,15 @@ describe("voice assessment", () => {
       checks: { passed: 6, total: 6 },
     });
     expect(done.view.code).toContain("i < n");
+    expect(done.view.previousCode).toBe(second.view.code);
     await expect(next(done)).rejects.toMatchObject({ status: 409 });
+  });
+  it("clears the comparison when the next suggestion leaves the program unchanged", async () => {
+    const repaired = await next(await next(begin(lesson, [])));
+    const unchanged = await next(repaired, wrong);
+    expect(unchanged.view.code).toBe(repaired.view.code);
+    expect(unchanged.view.previousCode).toBeUndefined();
+    expect(unchanged.view.repaired).toBeUndefined();
   });
   it("asks a third question if below 85, and averages the follow-up scores", async () => {
     const first = await next(begin(lesson, []));

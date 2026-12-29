@@ -11,6 +11,9 @@ h.push(v)
 return 'limit'
 }`;
 export const answers: Record<string, string> = {
+  shells: "function collect(n){const result=[]; for(let i=0;i<n;i++)result.push(i); return result}",
+  countdown: "function collect(n){const result=[]; for(let i=n;i>0;i--)result.push(i); return result}",
+  evens: "function collect(n){const result=[]; for(let i=0;i<n;i+=2)result.push(i); return result}",
   decision: `function solve(r){
 if(r?.kind==='final'&&typeof r.text==='string'&&r.text.trim())return r;
 if(r?.kind==='tool'&&r.name==='sensor'&&r.args?.unit==='C')return r;

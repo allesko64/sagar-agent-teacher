@@ -1,4 +1,25 @@
+import type { Task } from "../lab/catalog";
+import { grade } from "./compare";
 import type { Outcome } from "./exercise";
+
+export type Report = { task: string; source: string; run: Outcome[] };
+
+export function passes(task: Task, source: string, report?: Report) {
+  return (
+    !!report &&
+    report.task === task.id &&
+    report.source === source &&
+    !!source.trim() &&
+    source !== task.starter &&
+    task.examples.length > 0 &&
+    grade(task.id, task.examples, report.run) === "pass"
+  );
+}
+
+export async function checkCode(task: Task, source: string, signal: AbortSignal): Promise<Report> {
+  return { task: task.id, source, run: await practice(task.id, source, signal) };
+}
+
 export function practice(id: string, source: string, signal: AbortSignal): Promise<Outcome[]> {
   return new Promise((resolve, reject) => {
     if (signal.aborted || new TextEncoder().encode(source).length > 32768)

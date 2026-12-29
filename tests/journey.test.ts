@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import {
   advance,
+  codeProgress,
   designs,
   frame,
   journey,
@@ -10,11 +11,19 @@ import {
 } from "../apps/web/features/game/journey";
 import { volumes } from "../apps/web/features/game/library";
 
-it("publishes two distinct chapters in a nine-volume shelf", () => {
-  expect(volumes).toHaveLength(9);
+it("publishes nine AI chapters around the original chapter two demo", () => {
+  expect(volumes).toHaveLength(10);
   expect(volumes.filter((v) => v.path).map((v) => v.title)).toEqual([
     "AI Agents",
     "Conditionals and Loops",
+    "Context & Memory",
+    "Data Ingestion",
+    "Search & Retrieval",
+    "Agent Evaluations",
+    "Agent Security",
+    "Deployment & CI/CD",
+    "Scaling & Alerts",
+    "Production Capstone",
   ]);
 });
 it("requires a design, then three alternating coding and teaching steps", () => {
@@ -45,4 +54,16 @@ it("uses all 27 separate frames and rejects invalid saves", () => {
     { design: 1, step: 1.5 },
   ])
     expect(validProgress(p)).toBe(false);
+});
+
+it("only a check for the active round can unlock or reopen its teaching step", () => {
+  const current = { design: 0, step: 2 };
+  expect(codeProgress(current, 0, true)).toBe(current);
+  expect(codeProgress(current, 2, true)).toBe(current);
+  const teaching = codeProgress(current, 1, true);
+  expect(teaching.step).toBe(3);
+  expect(codeProgress(teaching, 1, true)).toBe(teaching);
+  expect(codeProgress(teaching, 1, false)).toEqual(current);
+  const done = { design: 0, step: 6 };
+  expect(codeProgress(done, 2, false)).toBe(done);
 });

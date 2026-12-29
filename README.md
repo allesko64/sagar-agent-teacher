@@ -1,43 +1,150 @@
-# Sagar · Agent Workshop
+# Tales of Sagar
 
-![Sagar’s empty meadow and first building plot](docs/iso-meadow.png)
+**Bittu is a baby turtle learning JavaScript. You’re his teacher.**
 
-Select the gold hammer on Sagar’s shell to pitch a starter tent and reveal the three lesson plots. Choose **Start Lab** to open the editor. **Back to Sagar** keeps your editor session open. Hover or focus a plot to see its name, or tap to inspect it.
+> “Mujhe teen shells chahiye the, par chaar mil gaye.”<br>
+> _I wanted three shells, but I got four._
 
-Drag to pan, pinch or scroll to zoom, and double-click empty space to reset the view. Pick a building and use the two-arrow button to reveal the grid. Choose one of the eight plots to move onto open grass or swap places with another landmark. The tent and plot order are saved per browser profile. Earlier four-plot layouts keep their order and gain four open spaces. Signed-in task progress determines which landmarks are built, even on a new device.
+Your loop passes every test. Can you explain why [Bittu](docs/readme/lagoon.jpg) picks up an extra shell? Teach him out loud in English, Hindi, Hinglish or another supported language. **Sarvam** helps Bittu understand your explanation, try a change in his own editor and ask a follow-up question.
 
-Hover near a star to light up its constellation. Tap the open sky to launch a shooting star. Nearby taps draw [golden constellations](docs/sagar-sky.png) that fade after a few seconds.
+<!-- DEMO_LINKS: Replace the placeholder with [Live demo](APP_URL) and [Watch the video](VIDEO_URL). -->
+[**See the walkthrough**](#one-lesson-from-code-to-conversation) · [Run locally](#run-locally) · **Live demo and video** (links coming soon)
 
-The first chapter teaches how to interpret a model reply, call a tool and stop an agent loop. The model and sensor are deterministic. The coding checks run independently of AI services.
+|                                                           Sagar’s shell on day one                                                            |                                                            The island after 30 rounds                                                            |
+| :-------------------------------------------------------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------------------------------------------------------: |
+| [![Sagar asleep under an empty meadow with a single hammer marking the first plot](docs/readme/sagar-start.jpg)](docs/readme/sagar-start.jpg) | [![Sagar awake beneath a village of ten completed buildings connected by paths](docs/readme/sagar-complete.jpg)](docs/readme/sagar-complete.jpg) |
 
-**Planned progression.** Teach Bittu will sit between the Workshop and the raid. [Sarvam Voice Agents](https://docs.sarvam.ai/voice-agents/deploy/sdks/web) will carry the spoken exchange. Prism will check which parts of the rule the learner explained, and Sarvam 105B will ask a follow-up or propose a change to Bittu’s code. Independent tests and verified evidence will unlock the raid. The local demo below still uses the earlier progression.
+Sagar is the giant turtle carrying your island. Each **code → teach** pair unlocks a building action on his shell. Three stages finish a building. Ten chapters fill the island.
 
-**Demo path.** Sign in to a local test profile, complete the three exercises and choose **Check all tasks**. The Workshop powers up on the map. Choose **Raid → Enter raid**, repair the stopping condition and check the task to wake Sagar. A win card then shows your island with a picture to save or share. Reopen it from **Raid → View win card**. Use **Journal** to inspect progress. Passing each task builds its landmark. Read the reply grows the Memory Tree, Call the sensor lights the Heart Core, and Stop the loop raises the Shield Dome.
+## Architecture
 
-[Placement grid](docs/iso-grid.png) · [Completed village preview](docs/iso-village.png) · [Art and prompts](docs/village-art.md)
+**Chapter 2 · Conditionals and Loops** is the hackathon demo. The learner’s solution runs in the browser. The server tests Bittu’s repaired program to check whether the learner’s explanation led to a working fix. This chapter needs [live Sarvam access](#enable-live-sarvam-assessment) for teaching. The nine AI chapters use ungraded voice practice.
 
-## Bittu’s ocean
+[![A teaching round from Monaco and a local QuickJS worker through Next.js, Sarvam speech and reasoning, server-side verification, storage and spoken feedback](docs/readme/architecture.svg)](docs/readme/architecture.svg)
 
-Choose Bittu’s portrait next to the raid button. The first crossing takes 3.6 seconds and the rest take 2.4 seconds until reload. Reduced motion skips the crossing. Tap the water, pop bubbles, scatter fish, tickle the starfish or pet Bittu. Choose Sagar’s portrait to return.
+- **Browser.** [Monaco](apps/web/app/coding-lab.tsx) holds the learner’s draft. A [QuickJS worker](apps/web/runner/exercise.ts) runs the examples. React manages the lesson sequence and [Phaser](apps/web/features/game/scene.ts) draws the island.
+- **Next.js.** [`POST /api/bittu`](apps/web/app/api/bittu/route.ts) binds a recording to a guest or signed-in learner, a round and an attempt revision. The [lesson engine](apps/web/server/bittu/engine.ts) controls the questions, repairs and score.
+- **Storage.** [Postgres](apps/web/server/bittu/store.ts) holds attempts and mastery records. Local fixture mode uses PGlite. Signed-in learners can sync [Chapter 1 drafts](apps/web/lab/session.ts). Other drafts, the [island layout and building progress](apps/web/features/game/village.ts) stay in the browser.
 
-Select the chalkboard to **Teach Bittu**. Guests can explain a loop, and powering the Workshop unlocks the stopping-rule question. Tap the mic, speak in any language and tap again to stop. Play back, delete or replace your answer. Use HTTPS or localhost for microphone access. Audio stays in memory on your device until you leave the screen. This frontend preview has no transcription, AI feedback or new teaching rewards.
+## One lesson, from code to conversation
 
-[Lagoon](docs/bittu-ocean.png) · [Voice practice preview](docs/bittu-voice.png) · [Ocean artwork and prompts](docs/bittu-art.md)
+### 1. Write the working version
+
+Open **Conditionals and Loops**, choose a building and start **Number the shells**. For `n = 3`, the result should be `[0, 1, 2]`. Select **Run examples**. All four checks must pass to unlock **Teach Bittu**. Editing the file locks teaching again until that version passes.
+
+<details>
+<summary>Copy the working example to try the voice lesson</summary>
+
+```js
+function collect(n) {
+  const values = [];
+  for (let i = 0; i < n; i++) {
+    values.push(i);
+  }
+  return values;
+}
+```
+
+For live assessment, [enable Sarvam](#enable-live-sarvam-assessment) first. After the examples pass, select **Teach Bittu** and explain what repeats, what changes and when to stop. Watch what Bittu writes in `bittu.js`.
+
+</details>
+
+[![The coding lab showing a for loop in collect(n), four passing examples and the unlocked Teach Bittu button](docs/readme/coding-lab.png)](docs/readme/coding-lab.png)
+
+### 2. Teach Bittu to debug
+
+Bittu’s [first attempt](docs/readme/first-bug.png) keeps collecting shell zero. The learner explains why in Hinglish and asks him to add `i++`. The green line shows that repair. Then Bittu tries a new version with `i <= n`. Can you explain where the fourth shell comes from?
+
+[![A Hinglish conversation beside Bittu’s code diff showing the added increment and the new inclusive boundary](docs/readme/teaching.png)](docs/readme/teaching.png)
+
+### 3. See what the tests couldn’t tell you
+
+The learner tells Bittu to change `<=` to `<`. His program passes **6 of 6 checks**, yet the teaching score is **90/100**. The learner gave the right fix but skipped the reason on the second question. When `i` reaches 3, `3 <= 3` is still true, so the loop collects one extra shell.
+
+**Score breakdown** opens a downloadable `review.md` beside the conversation. The score appears immediately. A separate coaching request quotes the learner’s answer and suggests an improvement in English and, when available, their chosen language. If coaching fails, the learner can retry without repeating the lesson.
+
+[![The review.md panel showing 90 out of 100, ten missing reasoning points and feedback in English and Roman Hinglish](docs/readme/review.png)](docs/readme/review.png)
+
+_Captured from the running app. The completed island uses the full-access layout. The teaching walkthrough uses scripted transcripts, model decisions and feedback with the actual lesson engine, QuickJS checks and scoring rules._
+
+## Design choices
+
+**Teach through a mistake.** The [lesson templates](apps/web/server/bittu/topics/loops.ts) can express the same task with a `for` or `while` loop. Bittu can miss an update, use the wrong boundary or take the wrong step. **Previous fix** lets learners inspect a repair separately from the next challenge.
+
+**Keep the original words.** A learner can say _“i badal nahi raha”_ and keep the variable name intact. **Your transcript** shows what speech recognition returned. Learners can pin Roman or Devanagari Hinglish if [automatic detection](apps/web/server/bittu/response-mode.ts) misreads a short answer. The [language menu](apps/web/bittu/languages.ts) offers 23 base languages and 11 mixed modes. Spoken replies are available for 11 base languages.
+
+**Give credit for the explanation.** The [rubric](apps/web/server/bittu/prompts.ts) separates explaining the concept (25), finding the bug (25), reasoning (20), proposing a solution (20) and passing code checks (10). A pass also requires both core bugs to be diagnosed and repaired, evidence of reasoning and every code check to pass. The [assessment guide](docs/bittu-teaching.md#one-exchange) covers thresholds and retries.
+
+**Protect the learner’s work.** The teaching request includes [structural cues](apps/web/bittu/contract.ts) such as “uses a for loop”. The learner’s source stays out of the model prompt. In Chapter 2, Sagar sends submitted audio to Sarvam and stores no raw recordings on its server. Attempts expire after an hour of inactivity. The server clears expired attempts when a lesson opens and keeps a separate mastery record. Optional browser captions may process speech online.
+
+## How Sarvam powers Bittu’s coding agent
+
+Two model calls run in parallel on each debugging turn. **Prism** checks what the learner explained. **105B** decides what Bittu should try next. The [Sarvam adapter](apps/web/server/bittu/sarvam.ts) validates both responses before the lesson advances.
+
+| Component                                     | Responsibility in the lesson                                                                                                                                                                                            |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Saaras v4** · `saaras:v4`                   | Transcribes a submitted voice note in `codemix` mode. The original transcript is the evidence used for assessment.                                                                                                      |
+| **Sarvam Prism** · `sarvam-prism`             | Evaluates separate questions about relevance, diagnosis, reasoning and the proposed fix. Each positive decision needs a probability of at least 0.70.                                                                   |
+| **Sarvam 105B** · `sarvam-105b-conversations` | Chooses a permitted loop style, question focus and edit. A separate [review request](apps/web/server/bittu/review.ts) generates targeted coaching after scoring.                                                        |
+| **Sarvam Translate and Mayura**               | Supply an optional English translation for evaluation and [localize lesson text](apps/web/server/bittu/localization.ts). Roman and Devanagari Hinglish use [paired, authored lines](apps/web/server/bittu/hinglish.ts). |
+| **Bulbul v4 Flash** · `bulbul:v4-flash`       | Reads new replies aloud. Learners can mute or replay them. Roman Hinglish stays on screen while the paired Devanagari line is used for speech.                                                                          |
+
+For example, 105B can propose this action during a debugging turn.
+
+```json
+{ "style": "while", "focus": "reason", "edit": "repair" }
+```
+
+The server accepts the repair only when Prism also credits the proposed solution. It renders the JavaScript from an approved template. Only that program enters the verifier. The server owns the final grade and records mastery once per learner, topic and round.
+
+## Beyond the demo
+
+The **nine AI chapters** contain **27 coding exercises** and **164 public examples** across [AI Agents](apps/web/lab/catalog.ts) and [Chapters 3–10](apps/web/lab/ai-tasks.ts). They use local voice practice after coding. Sarvam assessment and the bilingual score report are available in all three Chapter 2 rounds.
+
+<details>
+<summary>Explore the six-week AI syllabus</summary>
+
+The [lessons](apps/web/lab/ai-lessons.ts) follow a Pune delivery team building a dispatch assistant. Each chapter ends with an interview exercise. The examples use fixed inputs so learners can replay failures without paid infrastructure.
+
+| Week | Chapters                                      | What the learner builds                                                         |
+| ---- | --------------------------------------------- | ------------------------------------------------------------------------------- |
+| 1    | 1 · AI Agents and 3 · Context & Memory        | A bounded sensor loop, scoped recall and a specialist handoff                   |
+| 2    | 4 · Data Ingestion and 5 · Search & Retrieval | A versioned index, access checks, ranked retrieval and citation verification    |
+| 3    | 6 · Agent Evaluations and 7 · Agent Security  | Trace comparisons, judge calibration, regression checks and tool permissions    |
+| 4    | 8 · Deployment & CI/CD                        | Request validation, a deduplicated job queue and a release gate                 |
+| 5    | 9 · Scaling & Alerts                          | Trace summaries, request budgets, caching and bounded batches                   |
+| 6    | 10 · Production Capstone                      | A release review, a cost and latency decision, and a grounded answer or refusal |
+
+[![Context and Memory lesson beside JavaScript that recalls the latest fact for the correct shop](docs/readme/ai-lab.png)](docs/readme/ai-lab.png)
+
+</details>
 
 ## Run locally
 
-Use Node 22.14 and Corepack. From the repository root run
+Use **Node.js 22.14+** and **Corepack**. From the repository root, run
 
 ```sh
 corepack pnpm install --frozen-lockfile
 corepack pnpm lab
 ```
 
-Open [127.0.0.1:3000](http://127.0.0.1:3000). Guest mode runs examples and saves work in this browser. Choose **Check task** and then **Test profile one** to sign in. You return to the same task, your guest code comes along and the check runs. If the account already has saved work for a task, the lab asks which copy to keep. The two profiles share a local PGlite database under `apps/web/.local/db`. They are test identities accessible to anyone using that local server. Never expose the test server publicly. Use one local process per database directory.
+Open [the bookshelf](http://127.0.0.1:3000/) or go directly to [Chapter 2](http://127.0.0.1:3000/play?chapter=2). Without provider keys, try [AI Agents](http://127.0.0.1:3000/play) for the full code, practice and build sequence. Chapter 2 still runs coding examples, but its teaching step requires Sarvam. Allow microphone access for spoken answers. Local mode uses two test profiles and PGlite on the loopback interface.
 
-The normal `corepack pnpm dev` command uses the configured Neon environment. Without credentials it supports guest practice. Fixture access is disabled in production and on Vercel. Never put real credentials into a test fixture.
+### Enable live Sarvam assessment
 
-## Checks
+Set these server variables in `apps/web/.env.local` using the [environment template](apps/web/.env.example), then restart `corepack pnpm lab`. Keep the key out of Git. Live requests consume provider quota.
+
+```dotenv
+SARVAM_API_KEY=your_sarvam_key
+ENABLE_MODEL=1
+ENABLE_VOICE=1
+KURMA_PAUSE=0
+```
+
+Start with the [working example](#1-write-the-working-version). In the lesson language menu, choose **Hinglish (Roman)** to match the screenshots. Record, review and send each answer. After two to four debugging questions, open **Score breakdown**.
+
+<details>
+<summary>Checks and deployment checklist</summary>
 
 ```sh
 corepack pnpm lint
@@ -48,28 +155,12 @@ corepack pnpm exec playwright install chromium --only-shell
 corepack pnpm e2e
 ```
 
-The build generates the local Monaco assets and disposable QuickJS worker, validates the catalog, then compiles Next.js and the voice probe. Run the build or `corepack pnpm prepareweb` before standalone browser tests. Browser tests use port 3193, the `.next/e2e` build directory, two private browser contexts and an in-memory PGlite instance. They can run beside a local dev server. No production credentials are required.
+The web build prepares Monaco and QuickJS and validates the exercise catalog. For browser tests without a build, run `corepack pnpm prepareweb` first. The [Playwright suite](playwright.config.ts) uses an in-memory database on a separate local server with live providers disabled. [Bittu tests](tests/bittu.spec.ts) exercise transcript display, code diffs and feedback with controlled responses.
 
-## Preview deployment
+1. Use `apps/web` as the Vercel root with access to the workspace, including the root scripts and development dependencies. Run `pnpm build` from that directory. The web app calls Sarvam directly through Next.js. The standalone `apps/voice` test room is separate.
+2. Configure `NEON_AUTH_BASE_URL`, `NEON_AUTH_COOKIE_SECRET` and a pooled `DATABASE_URL`. Keep `KURMA_LOCAL=0`. Apply the [migrations](apps/web/server/migrations) with `corepack pnpm migrate` from the repository root. Supply the direct `MIGRATION_DATABASE_URL` only to that job.
+3. Set the [Sarvam variables](#enable-live-sarvam-assessment) on the server and choose the daily turn budget in the [environment template](apps/web/.env.example). The browser examples and Chapter 2 teaching flow do not require Vercel Sandbox.
+4. On the hosted preview, check [`GET /api/ready`](apps/web/app/api/ready/route.ts) for HTTP 200 with `ready` and `voiceConfigured` both true. This checks schema access and local configuration. Verify sign-in and a real spoken exchange separately.
+5. On HTTPS, run the [shell exercise](#1-write-the-working-version), send a voice answer and check the transcript, spoken reply, code change and score review. Complete the building action and reload the island on the same device.
 
-1. Create a dedicated Neon preview branch and enable Neon Auth. Configure the preview origin, email verification and reset delivery. Enable Google with the callback URL supplied by Neon. Keep production and preview clients, secrets and origins separate.
-2. Give the migration job the branch's direct connection in `MIGRATION_DATABASE_URL` and run `corepack pnpm migrate` from the root. Only the job needs DDL permission. Use a pooled, restricted application connection in `DATABASE_URL`. On a disposable branch, create a saved draft and reapply the migration to confirm preservation. Keep the source branch until verification finishes. Discard the disposable branch on failure. Never use a destructive down migration against live progress.
-3. Set Vercel's root directory to `apps/web` and allow workspace files outside the root. Install using the workspace lockfile. Override the build command with `cd ../.. && corepack pnpm prepareweb && corepack pnpm exec tsx scripts/validate.ts && corepack pnpm --filter web build`. Set server variables from [the example](apps/web/.env.example) through the hosting dashboard. Generate an independent cookie secret of at least 32 characters per environment. Protect previews and restrict allowed OAuth origins.
-4. Probe `GET /api/ready` for database access. Test email registration, password reset, Google cancellation, two separate accounts and cross-device restore. Verify that a preview-only draft cannot be found in production. The readiness endpoint checks configuration and database access only.
-5. Keep Sandbox off until the plan and spend limits are confirmed. With a Vercel-authorized environment, set `ENABLE_SANDBOX=1` and `ALLOW_LIVE_PROBE=1` only for the smoke job and run `corepack pnpm exec tsx apps/web/server/probe.ts`. It creates two disposable sandboxes. Inspect timings and closure in Vercel. Record failures without secrets.
-6. Supply `PRIVATE_CASES_JSON` as server-only JSON mapping decision, tool, loop and raid to nonempty arrays of {input, expected} using the shapes in [the catalog](apps/web/lab/catalog.ts). The tracked fixtures are public smoke cases. Keep private cases out of Git. Set `DAILY_CHECK_UNITS` from the available budget. Each task consumes one reservation for 24 hours, including failed attempts. A batch reserves three. This application limit does not measure the provider's CPU, transfer or billing. Set `KURMA_PAUSE=1` to block new checks.
-
-## Voice integration status
-
-The current app offers [local voice practice](docs/bittu-voice.png). It does not send learner recordings to a provider. The managed integration is pending. First verify a private [Sarvam Voice Agents session](https://docs.sarvam.ai/voice-agents/deploy/deploy-with-code) and an [authenticated tool call](https://docs.sarvam.ai/voice-agents/build/tools/https-tool) without exposing API keys. Then validate language coverage, teaching decisions, interruption and costs before enabling live rewards.
-
-The existing `apps/voice` package is an earlier LiveKit experiment. The root build still compiles it. No LiveKit account or worker is needed to run the local game. Keep the probe isolated until its tests have been migrated and the managed replacement verified.
-
-## Engineering notes
-
-- [Local verification and remaining live checks](docs/verification.md). The detailed working plan is in the locally maintained `SAGAR_ROADMAP.md`.
-- The app currently uses versioned SQL and parameterized queries shared by pg and PGlite. Draft, preference, check and recovery actions use one authenticated `POST /api/lab` endpoint. All account data is scoped by the verified identity.
-- Local practice is bounded QuickJS execution in a Web Worker. Local profile checks use a separate child process with the same interpreter. Deployed checks require Vercel Sandbox with outbound access denied. Expected values and progress writes remain on the trusted server.
-- Phase D world rules live in `apps/web/lab/world.ts`. The server derives the stage, unlocks and XP and coin totals from progress and unique reward events. Each first task pass pays 10 XP and 5 coins. Check all powers the Workshop and opens the raid. The raid pays 20 XP and 10 coins once. A complete run totals 50 XP and 25 coins.
-- `apps/web/features/game` holds the scoped GameBus, full-screen Phaser scene, accessible map controls and Web Audio effects. The scene renders server snapshots and never changes progress. Original generated illustrations are packaged as WebP under `apps/web/public/game`. The asset manifest defines landmark positions, audio cues and image paths.
-- In the local lab, a signed-in test profile can be reset to new, partial or won from the Account menu. The route accepts resets only in local mode from localhost.
+</details>

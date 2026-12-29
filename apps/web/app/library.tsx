@@ -8,7 +8,6 @@ import {
   ChevronRight,
   CircleHelp,
   List,
-  LockKeyhole,
   Mic,
   Turtle,
   X,
@@ -25,7 +24,7 @@ import { api } from "../lab/session";
 import Account from "./account";
 import "./library.css";
 
-type Panel = "chapters" | "help" | "preview";
+type Panel = "chapters" | "help";
 
 function LibraryDialog({
   panel,
@@ -44,7 +43,6 @@ function LibraryDialog({
     el?.showModal();
     return () => el?.close();
   }, []);
-  const chapter = volumes[current];
   return (
     <dialog
       ref={ref}
@@ -59,49 +57,37 @@ function LibraryDialog({
         <button className="library-close" aria-label="Close" onClick={close}>
           <X />
         </button>
-        <h2 id="library-heading">
-          {panel === "help" ? "How it works" : panel === "chapters" ? "Chapters" : chapter.title}
-        </h2>
+        <h2 id="library-heading">{panel === "help" ? "How it works" : "Chapters"}</h2>
         {panel === "chapters" ? (
           volumes.map((v, i) => (
             <button
               className="library-entry"
-              key={v.cover}
+              key={v.title}
               aria-current={current === i ? "true" : undefined}
               onClick={() => select(i)}
             >
               <span style={{ backgroundColor: v.cloth }}>{chapterNumber(i)}</span>
               {v.title}
-              {v.path ? <ArrowRight aria-label="Available" /> : <LockKeyhole aria-label="Coming soon" />}
+              <ArrowRight aria-label="Available" />
             </button>
           ))
-        ) : panel === "preview" ? (
-          <>
-            <p>{chapter.description}</p>
-            <p>
-              Coming soon. Try {volumes[0].title} or {volumes[1].title} today.
-            </p>
-            <button className="read-volume" onClick={() => select(0)}>
-              Go to chapter 1 <ArrowRight />
-            </button>
-          </>
         ) : (
           <>
             <p>
               <BookOpen /> <b>Choose a chapter</b>
               <br />
-              Open either available book and choose a building for Sagar’s shell.
+              Open a book and choose a building for Sagar’s shell.
             </p>
             <p>
               <Turtle /> <b>Write code</b>
               <br />
-              Each chapter has three rounds. Start each one in the coding lab.
+              Each chapter has three rounds. Pass the coding examples to unlock teaching.
             </p>
             <p>
               <Mic /> <b>Teach Bittu</b>
               <br />
-              Explain your code aloud in any language. Each recording you confirm adds a stage to your
-              building.
+              Explain your solution aloud. Finish the teaching step to build a stage and unlock the next
+              exercise.
             </p>
             <button className="read-volume" onClick={() => select(0)}>
               Show chapter 1 <ArrowRight />
@@ -122,7 +108,7 @@ function Binding({ index, active, complete }: { index: number; active: boolean; 
     <>
       <span className="book-spine" aria-hidden="true">
         <span>{complete ? <Check /> : chapterNumber(index)}</span>
-        <b>{volume.title}</b>
+        <b>{volume.spine ?? volume.title}</b>
         <i style={illustration} />
       </span>
       <span className="book-cover" aria-hidden="true">
@@ -163,13 +149,13 @@ export default function Library({ local, configured }: { local: boolean; configu
     }
     setReady(true);
     let live = true;
-    for (const v of volumes) if (v.path) router.prefetch(v.path);
+    for (const v of volumes) router.prefetch(v.path);
     api("bootstrap")
-      .then(({ owner }) => {
+      .then(({ owner, fullAccess }) => {
         if (!live) return;
         setSigned(!!owner);
         if (owner && takeResume()) carryVillage(owner);
-        setBooks(restoreVillage(owner ?? "guest").books);
+        setBooks(restoreVillage(owner ?? "guest", 0, fullAccess === true).books);
       })
       .catch(() => {
         setBooks(restoreVillage("guest").books);
@@ -200,7 +186,6 @@ export default function Library({ local, configured }: { local: boolean; configu
 
   const openBook = useCallback(() => {
     if (traveling) return;
-    if (!selected.path) return setPanel("preview");
     go(selected.path);
   }, [traveling, go, selected.path]);
 
@@ -329,11 +314,11 @@ export default function Library({ local, configured }: { local: boolean; configu
             const complete = books[index].step === totalSteps;
             return (
               <button
-                key={volume.cover}
+                key={volume.title}
                 tabIndex={active ? 0 : -1}
                 className="volume"
                 aria-current={active ? "true" : undefined}
-                aria-label={`Chapter ${index + 1}, ${volume.title}${volume.path ? (complete ? ", completed" : "") : ", coming soon"}`}
+                aria-label={`Chapter ${index + 1}, ${volume.title}${complete ? ", completed" : ""}`}
                 data-complete={complete}
                 data-edge={Math.abs(offset) === Math.floor(volumes.length / 2)}
                 style={
@@ -372,16 +357,10 @@ export default function Library({ local, configured }: { local: boolean; configu
           </button>
         </div>
         <p>{selected.description}</p>
-        {selected.path ? (
-          <button className="read-volume" onClick={openBook}>
-            {label}
-            <ArrowRight />
-          </button>
-        ) : (
-          <button className="read-volume preview-volume" onClick={() => setPanel("preview")}>
-            <LockKeyhole /> Coming soon
-          </button>
-        )}
+        <button className="read-volume" onClick={openBook}>
+          {label}
+          <ArrowRight />
+        </button>
       </section>
       {panel && (
         <LibraryDialog

@@ -42,7 +42,14 @@ export async function world(q: Query, owner: string) {
 }
 export async function lab(q: Query, owner: string) {
   await profile(q, owner);
-  const [p] = await q("SELECT active,locale FROM profiles WHERE owner=$1", [owner]);
+  const [p] = await q<{ active: string; locale: string; fullAccess: boolean }>(
+    `SELECT active, locale, EXISTS (
+       SELECT 1 FROM enrollments
+       WHERE owner=$1 AND lab='sagar-full-access' AND version='1'
+     ) AS "fullAccess"
+     FROM profiles WHERE owner=$1`,
+    [owner],
+  );
   const drafts = await q<Draft>(
     "SELECT task,source,revision FROM drafts WHERE owner=$1 AND version=$2",
     [owner, version],

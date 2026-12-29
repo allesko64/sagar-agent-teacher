@@ -1,16 +1,18 @@
 export type Volume = {
   title: string;
+  spine?: string;
   description: string;
   cover: number;
   cloth: string;
-  path?: string;
+  path: string;
 };
 
-// Art coordinates stay independent of chapter order. Only published chapters have a route.
+// Art coordinates stay independent of chapter order.
 export const volumes: Volume[] = [
   {
     title: "AI Agents",
-    description: "Explore how agents make decisions. Code and teach Bittu in three rounds.",
+    description:
+      "Week 1 · Design a single agent, verify a sensor call and decide when to hand off or stop.",
     cover: 0,
     cloth: "#123852",
     path: "/play",
@@ -23,46 +25,66 @@ export const volumes: Volume[] = [
     cloth: "#a04429",
   },
   {
-    title: "Speech to Text",
-    description: "Turn a voice recording into text and check what the model heard.",
+    title: "Context & Memory",
+    description:
+      "Week 1 · Build a context window from recent turns and saved facts. Hand work to a specialist.",
+    path: "/play?chapter=3",
     cover: 2,
     cloth: "#166158",
   },
   {
-    title: "Text to Speech",
-    description: "Make Bittu read a message aloud in a voice you choose.",
+    title: "Data Ingestion",
+    description:
+      "Week 2 · Index changing delivery notes, handle deletions and check access before search.",
+    path: "/play?chapter=4",
     cover: 3,
     cloth: "#384471",
   },
   {
-    title: "AI Memory",
-    description: "Find the right fact in your notes and use it to answer a question.",
+    title: "Search & Retrieval",
+    description:
+      "Week 2 · Build a retrieval-augmented generation (RAG) pipeline with input and output checks.",
+    path: "/play?chapter=5",
     cover: 4,
     cloth: "#355842",
   },
   {
-    title: "Translation",
-    description: "Translate a message while keeping names, numbers and code intact.",
+    title: "Agent Evaluations",
+    description: "Week 3 · Compare tool traces, calibrate a model judge and catch regressions.",
+    path: "/play?chapter=6",
     cover: 5,
     cloth: "#9e4329",
   },
   {
-    title: "Checking Answers",
-    description: "Compare an AI answer with the facts and spot mistakes.",
+    title: "Agent Security",
+    description: "Week 3 · Keep instructions separate from documents and block unauthorized tool calls.",
+    path: "/play?chapter=7",
     cover: 6,
     cloth: "#1c5159",
   },
   {
-    title: "Tool Safety",
-    description: "Check what an AI agent is asking to do before you let it use a tool.",
+    title: "Deployment & CI/CD",
+    spine: "Deployment",
+    description: "Week 4 · Check API requests, queue database work and test a container release.",
+    path: "/play?chapter=8",
     cover: 7,
     cloth: "#772937",
   },
   {
-    title: "Voice Commands",
-    description: "Use a spoken instruction to control an action on Sagar’s island.",
+    title: "Scaling & Alerts",
+    description: "Week 5 · Trace MCP calls, budget tokens, cache results and schedule async work.",
+    path: "/play?chapter=9",
     cover: 8,
     cloth: "#264477",
+  },
+  {
+    title: "Production Capstone",
+    spine: "Capstone",
+    description:
+      "Week 6 · Review the design, weigh cost against speed and demonstrate a reliable delivery assistant.",
+    path: "/play?chapter=10",
+    cover: 0,
+    cloth: "#624023",
   },
 ];
 

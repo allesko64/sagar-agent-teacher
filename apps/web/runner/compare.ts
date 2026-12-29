@@ -27,7 +27,7 @@ export function expectedTrace(id: string, input: unknown): string[] {
     call: { name: string; args?: { unit?: string } };
   };
   const { type } = getTask(id);
-  if (type === "classify") return [];
+  if (type === "classify" || type === "collect") return [];
   if (type === "dispatch")
     return f.call?.name === "sensor" && f.call?.args?.unit === "C" ? ["sensor"] : [];
   const history: { value: number }[] = [];

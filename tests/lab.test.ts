@@ -1,10 +1,13 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { tasks, validate } from "../apps/web/lab/catalog";
+import { aiRounds } from "../apps/web/lab/ai-tasks";
+import { loopTasks, tasks, validate } from "../apps/web/lab/catalog";
 import { run } from "../apps/web/runner/exercise";
+import { passes } from "../apps/web/runner/local";
 import { type DB, fixture, migration } from "../apps/web/server/db";
 import { assess } from "../apps/web/server/grader";
 import { check, lab, lookup, profile, reserve, save } from "../apps/web/server/service";
 import { enabled, required } from "../apps/web/server/settings";
+import { solutions } from "./ai-solutions";
 import { answers } from "./answers";
 
 let db: DB;
@@ -20,6 +23,17 @@ beforeAll(async () => {
   });
 });
 afterAll(() => db.close());
+it("grants full island access only to the enrolled profile without awarding a pass", async () => {
+  await db.tx(async (q) => {
+    const before = await lab(q, "showcase");
+    expect(before.fullAccess).toBe(false);
+    await q("INSERT INTO enrollments (owner,lab,version) VALUES ($1,'sagar-full-access','1')", [
+      "showcase",
+    ]);
+    expect(await lab(q, "showcase")).toEqual({ ...before, fullAccess: true });
+    expect((await lab(q, "second")).fullAccess).toBe(false);
+  });
+});
 it("validates catalog shape and dependency order", () => {
   validate();
   for (const bad of [
@@ -39,6 +53,20 @@ it("ten deterministic runs and failed starters", async () => {
   for (const task of tasks) {
     for (let i = 0; i < 10; i++) expect(await assess(task.id, answers[task.id], run)).toBe("pass");
     expect(await assess(task.id, task.starter, run)).not.toBe("pass");
+  }
+});
+it("unlocks teaching only for a complete passing run of the current solution", async () => {
+  for (const task of [...tasks, ...loopTasks, ...aiRounds.flat()]) {
+    const source = answers[task.id] ?? solutions[task.id];
+    const inputs = task.examples.map((e) => e.input);
+    const report = { task: task.id, source, run: await run({ id: task.id, source, inputs }) };
+    expect(passes(task, source, report)).toBe(true);
+    expect(passes(task, source + " ", report)).toBe(false);
+    expect(passes(task, source, { ...report, run: report.run.slice(1) })).toBe(false);
+    expect(passes(task, source, { ...report, task: "other" })).toBe(false);
+    expect(passes(task, task.starter, { ...report, source: task.starter })).toBe(false);
+    const starter = await run({ id: task.id, inputs, source: task.starter });
+    expect(passes(task, source, { ...report, run: starter })).toBe(false);
   }
 });
 it("rejects syntax, loops, oversized output and fabricated grades", async () => {

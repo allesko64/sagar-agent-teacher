@@ -4,10 +4,15 @@ import {
   detectedLanguage,
   hasVoice,
   isLanguage,
+  isResponseMode,
   languages,
+  mixedModes,
+  providerLanguage,
 } from "../apps/web/bittu/languages";
 import { begin, respond } from "../apps/web/server/bittu/engine";
-import { displayView } from "../apps/web/server/bittu/localization";
+import { displayView, lessonLine } from "../apps/web/server/bittu/localization";
+import { dialogue, questionText } from "../apps/web/server/bittu/prompts";
+import { speechMode } from "../apps/web/server/bittu/response-mode";
 import { evaluate, synthesize, transcribe } from "../apps/web/server/bittu/sarvam";
 import { topics } from "../apps/web/server/bittu/topics";
 import { parsePreference } from "../apps/web/server/bittu/validation";
@@ -59,6 +64,111 @@ describe("lesson languages", () => {
     const forms = fetchMock.mock.calls.map(([, init]) => init?.body as FormData);
     expect(forms.map((form) => form.get("language_code"))).toEqual(["doi-IN", "unknown", "unknown"]);
     expect(forms[0].get("mode")).toBe("codemix");
+  });
+
+  it("distinguishes mixed explanations from single variables and plain speech", () => {
+    expect(speechMode("hi-IN", "हर बार i को एक से बढ़ाओ।")).toBe("hi-IN");
+    expect(speechMode("hi-IN", "हर बार counter को बढ़ाओ।")).toBe("hinglish-deva");
+    expect(speechMode("en-IN", "Loop कब रुकता है?")).toBe("hinglish-deva");
+    expect(speechMode("hi-IN", "Har iteration mein counter increment karo")).toBe("hinglish");
+    expect(speechMode("en-IN", "Jab tak i less than n hai, loop chalao")).toBe("hinglish");
+    expect(speechMode("en-IN", "Stop the loop when i reaches n")).toBe("en-IN");
+    expect(speechMode("ta-IN", "ஒவ்வொரு முறையும் counter அதிகரிக்கும்")).toBe("ta-IN-mixed");
+    expect(speechMode("mr-IN", "प्रत्येक वेळी counter वाढवा")).toBe("mr-IN-mixed");
+    expect(speechMode("doi-IN", "इक loop")).toBe("doi-IN");
+    expect(() => parsePreference("doi-IN-mixed")).toThrow();
+  });
+
+  it("keeps the transcript when switching scripts and gives grading a provider language", async () => {
+    const transcript = "हर बार counter को increment करो";
+    fetchMock.mockImplementation(async () => Response.json({ transcript, language_code: "hi-IN" }));
+    const speech = await transcribe(file, "auto");
+    expect(speech).toEqual({ text: transcript, language: "hinglish-deva" });
+    const next = await respond(lesson, begin(lesson, []), speech, async (input) => {
+      expect(input).toMatchObject({ answer: transcript, language: "hi-IN" });
+      return {
+        style: "for",
+        edit: "keep",
+        focus: "trace",
+        relevant: true,
+        opening: [true, true, false],
+        marks: { diagnosis: false, reasoning: false, solution: false },
+      };
+    });
+    const native = await displayView(next.view, "auto");
+    const roman = await displayView(next.view, "hinglish");
+    expect(native.messages[2].text).toContain("तुम्हारा idea");
+    expect(roman.messages[2].text).toContain("tumhara idea");
+    expect(roman.messages[1]).toEqual({ role: "learner", ...speech });
+    expect(roman.code).toBe(native.code);
+    expect(roman.revision).toBe(native.revision);
+    expect(roman.translationFallback).toBe(false);
+    await transcribe(file, "hinglish");
+    expect((await transcribe(file, "hi-IN")).language).toBe("hi-IN");
+    const forms = fetchMock.mock.calls.map(([, init]) => init?.body as FormData);
+    expect(forms.map((form) => form.get("language_code"))).toEqual(["unknown", "hi-IN", "hi-IN"]);
+  });
+
+  it("covers every authored loop reply and hint in both Hinglish scripts without provider calls", async () => {
+    const lines = new Set([dialogue.pass, dialogue.retry, ...Object.values(dialogue.gaps)]);
+    for (const round of topics.loops.lessons) {
+      lines.add(round.problem).add(round.opening);
+      for (const question of round.questions) {
+        lines.add(question.label);
+        for (const intro of [dialogue.first, dialogue.changed, dialogue.missing]) {
+          for (const turn of [1, 2, 3, 4]) {
+            for (const trace of [true, false]) lines.add(intro + questionText(question, turn, trace));
+          }
+        }
+      }
+    }
+    const tokens = (s: string) => s.match(/\bn\b|\d+/g);
+    for (const line of lines) {
+      const roman = await lessonLine(line, "hinglish");
+      const native = await lessonLine(line, "hinglish-deva");
+      expect(roman).not.toMatch(/\p{Script=Devanagari}/u);
+      expect(native).toMatch(/\p{Script=Devanagari}/u);
+      expect(tokens(roman)).toEqual(tokens(line));
+      expect(tokens(native)).toEqual(tokens(line));
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("requests code-mixed Mayura replies with valid base codes and separate translation caches", async () => {
+    const examples = {
+      "bn-IN": "এই loop কীভাবে থামাব?",
+      "gu-IN": "આ loop કેવી રીતે રોકું?",
+      "kn-IN": "ಈ loop ಅನ್ನು ಹೇಗೆ ನಿಲ್ಲಿಸಲಿ?",
+      "ml-IN": "ഈ loop എങ്ങനെ നിർത്താം?",
+      "mr-IN": "हा loop कसा थांबवू?",
+      "od-IN": "ଏହି loop କେମିତି ବନ୍ଦ କରିବି?",
+      "pa-IN": "ਇਹ loop ਕਿਵੇਂ ਰੋਕਾਂ?",
+      "ta-IN": "இந்த loop எப்படி நிறுத்துவது?",
+      "te-IN": "ఈ loop ఎలా ఆపాలి?",
+    };
+    const modes = Object.keys(mixedModes).filter(isResponseMode);
+    expect(modes).toHaveLength(11);
+    for (const mode of modes) {
+      expect(parsePreference(mode)).toBe(mode);
+      expect(hasVoice(mode)).toBe(true);
+      if (isLanguage(mode)) throw new Error("Expected a mixed response mode");
+      const code = mixedModes[mode];
+      if (code === "hi-IN") continue;
+      const mixed = examples[code];
+      expect(speechMode(code, mixed)).toBe(mode);
+      fetchMock.mockResolvedValueOnce(Response.json({ translated_text: mixed }));
+      const question = "How do I stop this loop?";
+      expect(await lessonLine(question, mode)).toBe(mixed);
+      const body = JSON.parse(String(fetchMock.mock.calls.at(-1)?.[1]?.body));
+      expect(body).toMatchObject({
+        model: "mayura:v1",
+        mode: "code-mixed",
+        target_language_code: providerLanguage(mode),
+      });
+    }
+    fetchMock.mockResolvedValueOnce(Response.json({ translated_text: "சுழற்சியை எப்படி நிறுத்துவது?" }));
+    expect(await lessonLine("How do I stop this loop?", "ta-IN")).not.toContain("loop");
+    expect(fetchMock).toHaveBeenCalledTimes(10);
   });
 
   it("keeps the original when grading and never persists the English gloss", async () => {

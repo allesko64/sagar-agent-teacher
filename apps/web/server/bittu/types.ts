@@ -1,4 +1,4 @@
-import type { Cue, TopicId, View } from "../../bittu/contract";
+import type { Cue, ScoreReview, TopicId, View } from "../../bittu/contract";
 import type { Language } from "../../bittu/languages";
 export type Question = {
   label: string;
@@ -30,8 +30,9 @@ export type Attempt = {
   style: string;
   fault: number;
   opening: boolean[];
-  marks: Marks[];
+  marks: (Marks & { fault?: number })[];
   mastered: number[];
+  review?: ScoreReview;
 };
 export type Assessment = {
   relevant: boolean;
@@ -41,7 +42,6 @@ export type Assessment = {
   style: string;
   focus: "trace" | "reason";
 };
-export type Speech = { text: string; language: Language };
 export type Evaluation = {
   lesson: Lesson;
   attempt: Attempt;

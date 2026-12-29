@@ -1,9 +1,19 @@
-import { detectedLanguage, hasVoice, type Language, type Preference } from "../../bittu/languages";
+import {
+  detectedLanguage,
+  hasVoice,
+  isLanguage,
+  type Language,
+  type Preference,
+  providerLanguage,
+  type ResponseMode,
+} from "../../bittu/languages";
+import { bounded } from "../http";
 import { Problem } from "../service";
 import { enabled, required } from "../settings";
 import { rubric, studentData, studentMessage, studentSystem } from "./prompts";
+import { speechMode } from "./response-mode";
 import type { Assessment, Evaluation } from "./types";
-import { bounded, object, validateSpeech } from "./validation";
+import { object, validateSpeech } from "./validation";
 
 function badOutput(): never {
   throw new Problem(502, "Bittu couldn’t verify that reply. Try again. Your turn hasn’t been counted.");
@@ -37,23 +47,35 @@ async function request(path: string, body: FormData | object) {
 }
 export async function transcribe(file: File, preference: Preference) {
   const form = new FormData();
+  const pinned = preference === "auto" ? undefined : providerLanguage(preference);
   form.set("file", file);
-  form.set("language_code", preference === "auto" ? "unknown" : preference);
+  form.set("language_code", pinned ?? "unknown");
   form.set("mode", "codemix");
   form.set("model", "saaras:v4");
   const result = await request("speech-to-text", form);
-  return {
-    text: validateSpeech(result?.transcript),
-    language: preference === "auto" ? detectedLanguage(result?.language_code) : preference,
-  };
+  const text = validateSpeech(result?.transcript);
+  const language = pinned ?? detectedLanguage(result?.language_code);
+  // A pinned reply style affects the display, never the script of the transcript.
+  return { text, language: isLanguage(preference) ? preference : speechMode(language, text) };
 }
 
-export async function translate(input: string, source: Language, target: Language): Promise<unknown> {
+export async function translate(
+  input: string,
+  source: Language,
+  target: ResponseMode,
+): Promise<unknown> {
   const result = await request("translate", {
-    model: "sarvam-translate:v1",
+    ...(isLanguage(target)
+      ? { model: "sarvam-translate:v1" }
+      : {
+          model: "mayura:v1",
+          mode: "code-mixed",
+          speaker_gender: "Male",
+          ...(target === "hinglish" ? { output_script: "roman" } : {}),
+        }),
     input,
     source_language_code: source,
-    target_language_code: target,
+    target_language_code: providerLanguage(target),
     numerals_format: "international",
   });
   return result?.translated_text;
@@ -86,6 +108,30 @@ export async function synthesize(text: string, language: Language) {
     throw new Problem(502, "Voice playback unavailable.");
   }
   return new Uint8Array(bytes);
+}
+
+export async function requestReview(system: string, evidence: object): Promise<unknown> {
+  const chat = await request("v2/chat/completions", {
+    model: "sarvam-105b-conversations",
+    temperature: 0,
+    max_tokens: 2400,
+    messages: [
+      { role: "system", content: system },
+      { role: "user", content: JSON.stringify(evidence) },
+    ],
+  });
+  const content = chat?.choices?.[0]?.message?.content;
+  if (
+    chat?.choices?.length !== 1 ||
+    chat.choices[0].finish_reason !== "stop" ||
+    typeof content !== "string"
+  )
+    throw new Problem(502, "Review unavailable. Please retry.");
+  try {
+    return JSON.parse(content);
+  } catch {
+    throw new Problem(502, "Review unavailable. Please retry.");
+  }
 }
 
 export function parseModels(input: Evaluation, chat: unknown, answers: unknown): Assessment {

@@ -8,8 +8,8 @@
   "scripts": {
     "lab": "node scripts/assets.mjs && node scripts/lab.mjs",
     "prepareweb": "node scripts/assets.mjs",
-    "dev": "node scripts/assets.mjs && corepack pnpm --filter web dev",
-    "build": "node scripts/assets.mjs && tsx scripts/validate.ts && corepack pnpm --filter web build && corepack pnpm --filter voice build",
+    "dev": "corepack pnpm --filter web dev",
+    "build": "corepack pnpm --filter web build && corepack pnpm --filter voice build",
     "lint": "biome lint .",
     "format": "biome format --write .",
     "typecheck": "tsc --noEmit",

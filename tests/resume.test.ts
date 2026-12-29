@@ -63,7 +63,16 @@ it("judges each example separately", async () => {
     const results = await run({ id: first.id, source, inputs: first.examples.map((e) => e.input) });
     return first.examples.map((e, i) => judge(first.id, e, results[i]));
   };
-  expect(await tags(answers.decision)).toEqual(["pass", "pass", "pass"]);
-  expect(await tags(first.starter)).toEqual(["answer", "answer", "pass"]);
+  expect(await tags(answers.decision)).toEqual(first.examples.map(() => "pass"));
+  expect(await tags(first.starter)).toEqual([
+    "answer",
+    "answer",
+    "pass",
+    "pass",
+    "pass",
+    "pass",
+    "pass",
+    "answer",
+  ]);
   expect(judge(first.id, first.examples[0], undefined)).toBe("output");
 });

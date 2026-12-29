@@ -19,6 +19,7 @@
 }
 .assessed .revision-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   padding: 8px 14px;
   background: #101a30;
@@ -34,6 +35,19 @@
   color: white;
   border-color: #78d9d1;
   background: #20395e;
+}
+.assessed .revision-tabs .toggle-changes {
+  margin-left: auto;
+  gap: 5px;
+}
+@media (max-width: 460px) {
+  .assessed .revision-tabs {
+    padding: 6px;
+  }
+  .assessed .revision-tabs button {
+    padding: 7px;
+    font-size: 13px;
+  }
 }
 .assessed .bittu-heading .turn-count {
   margin-left: auto;
@@ -60,39 +74,63 @@
 .assessed .bittu-result strong {
   color: var(--gold);
 }
-.assessed .bittu-result summary {
-  padding: 6px 0;
+.assessed .bittu-result .open-review {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 8px 10px;
+  margin-top: 5px;
+  background: #19374a;
   color: #98ede2;
+  font-weight: 800;
 }
-.assessed .bittu-result dl {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  margin: 4px 0;
-}
-.assessed .bittu-result dd {
-  margin: 0;
+.assessed .open-review svg:last-child {
+  margin-left: auto;
 }
 .assessed .bittu-result p {
   margin: 6px 0;
 }
 .assessed .bittu-history {
+  position: relative;
   min-height: 125px;
 }
 .assessed .bittu-result:focus {
   outline: none;
 }
-.assessed .bittu-chat .bittu-answer b {
-  margin-left: 0;
+.assessed .bittu-answer {
+  padding-block: 8px;
 }
-.assessed .bittu-history .bittu-answer:has(button) b {
-  margin-left: 10px;
+.assessed .transcript-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-bottom: 4px;
+}
+.assessed .transcript-heading b {
+  margin-left: 0;
+  color: #bbe6ff;
+  font-size: 13px;
+}
+.assessed .transcript-heading button {
+  margin-left: auto;
+  min-height: 24px;
+  padding: 0 5px;
+  background: #112843;
+}
+.assessed .bittu-answer .transcript-text[data-expanded="false"] {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.assessed .bittu-answer .transcript-toggle {
+  min-height: 28px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #98ede2;
 }
 .assessed .bittu-name button:disabled {
   opacity: 0.5;
-}
-.assessed .assessment-label {
-  color: var(--muted);
-  font-size: 12px;
 }
 .assessed .bittu-heading label {
   font-size: 12px;
@@ -103,6 +141,7 @@
   }
 }
 .assessed .bittu-heading select {
+  max-width: min(44vw, 165px);
   color: #b6f7ef;
   border: 1px solid #395677;
   background: #101f39;
@@ -111,6 +150,9 @@
   font:
     700 13px / 1.4 Nunito,
     sans-serif;
+}
+.assessed .bittu-heading optgroup {
+  background: var(--surface);
 }
 .assessed .reply-language,
 .assessed .translation-notice {

@@ -13,5 +13,3 @@ playwright-report/
 coverage/
 *.log
 apps/web/public/runtime/
-SAGAR_GAME_ARCHITECTURE.md 
-SAGAR_ROADMAP.md

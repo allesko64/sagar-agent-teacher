@@ -66,7 +66,7 @@ test("sign in and sign out on the shelf without moving between books", async ({ 
   await expect(page).toHaveURL("/");
 });
 
-test("chapter previews, keys, wheel and drag keep the learner on the shelf", async ({ page }) => {
+test("chapter selection, keys, wheel and drag keep the learner on the shelf", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Tales of Sagar" })).toBeVisible();
@@ -74,22 +74,21 @@ test("chapter previews, keys, wheel and drag keep the learner on the shelf", asy
   const active = shelf.locator('[aria-current="true"]');
   await expect(active).toHaveAccessibleName("Chapter 1, AI Agents");
   await page.keyboard.press("ArrowLeft");
-  await expect(active).toHaveAccessibleName(/Chapter 9, Voice Commands/);
+  await expect(active).toHaveAccessibleName(/Chapter 10, Production Capstone/);
   await page.keyboard.press("ArrowRight");
-  await shelf.getByRole("button", { name: /Chapter 3, Speech to Text/ }).click();
-  await active.click();
-  await expect(page.getByRole("dialog")).toContainText(/coming soon/i);
-  await page.keyboard.press("Escape");
+  await shelf.getByRole("button", { name: /Chapter 3, Context & Memory/ }).click();
+  await expect(active).toHaveAccessibleName("Chapter 3, Context & Memory");
+  await expect(page.getByRole("button", { name: "Start chapter" })).toBeEnabled();
   await shelf.hover();
   await page.mouse.wheel(0, 105);
-  await expect(active).toHaveAccessibleName(/Text to Speech/);
+  await expect(active).toHaveAccessibleName(/Data Ingestion/);
   const rect = await active.boundingBox();
   if (!rect) throw Error("No book");
   await page.mouse.move(rect.x + 80, rect.y + 90);
   await page.mouse.down();
   await page.mouse.move(rect.x + 161, rect.y + 90, { steps: 6 });
   await page.mouse.up();
-  await expect(active).toHaveAccessibleName(/Speech to Text/);
+  await expect(active).toHaveAccessibleName(/Context & Memory/);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.getByRole("button", { name: "Chapters", exact: true }).click();
   await page

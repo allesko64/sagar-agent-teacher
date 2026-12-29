@@ -14,14 +14,14 @@
   --scroll-hover: #d7a85f;
   --scroll-active: var(--gold);
 }
-:where(.sheet, .voice-split, .account-modal, .lesson-scroll, .file-rail, .console, .code > textarea) {
+:where(.sheet, .account-modal, .lesson-scroll, .console, .code > textarea) {
   scrollbar-color: var(--scroll-thumb) transparent;
   scrollbar-width: thin;
 }
 /* Chromium and Safari use the native scrollbar when the standard properties are non-auto. */
 @supports selector(::-webkit-scrollbar) {
   @media (forced-colors: none) {
-    :where(.sheet, .voice-split, .account-modal, .lesson-scroll, .file-rail, .console, .code > textarea) {
+    :where(.sheet, .account-modal, .lesson-scroll, .console, .code > textarea) {
       scrollbar-color: auto;
       scrollbar-width: auto;
       &::-webkit-scrollbar {
@@ -349,8 +349,10 @@ select:focus-visible {
 }
 .dock {
   bottom: var(--dock-bottom);
-  justify-content: space-between;
-  align-items: flex-end;
+  gap: clamp(12px, 1.5vw, 18px);
+}
+.dock > :first-child {
+  margin-right: auto;
 }
 .orb {
   background: none;

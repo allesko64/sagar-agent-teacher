@@ -19,6 +19,7 @@ export class Notebook {
   files: Record<string, BufferDraft> = {};
   active = "decision";
   owner = "guest";
+  fullAccess = false;
   locale = "en";
   notice = "";
   imports: string[] = [];
@@ -33,8 +34,15 @@ export class Notebook {
   async load() {
     this.hydrate(await api("bootstrap"));
   }
-  private hydrate(data: { owner?: string; active?: string; locale?: string; drafts?: Draft[] }) {
+  private hydrate(data: {
+    owner?: string;
+    active?: string;
+    locale?: string;
+    drafts?: Draft[];
+    fullAccess?: boolean;
+  }) {
     this.owner = data.owner ?? "guest";
+    this.fullAccess = this.signed && data.fullAccess === true;
     this.active = data.active ?? "decision";
     this.locale = data.locale ?? "en";
     if (!tasks.some((t) => t.id === this.active)) this.active = tasks[0].id;

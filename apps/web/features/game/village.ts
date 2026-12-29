@@ -1,5 +1,6 @@
+import { draftFile } from "../../lab/catalog";
 import { type Landmark, plots } from "./assets.config";
-import { designs, frame, journey, type Progress, stages, validProgress } from "./journey";
+import { designs, frame, journey, type Progress, stages, totalSteps, validProgress } from "./journey";
 import { volumes } from "./library";
 
 export type Village = { active: number; order: Landmark[]; books: Progress[] };
@@ -11,11 +12,30 @@ export function emptyVillage(active = 0): Village {
     books: volumes.map(() => ({ design: null, step: 0 })),
   };
 }
-const key = (owner: string) => "sagar:construction:v1:" + owner;
-export function restoreVillage(owner: string, active = 0): Village {
+// Nine designs for ten plots. Two lighthouses flank the palace.
+const showcaseDesigns: (typeof designs)[number][] = [
+  "Lighthouse",
+  "Observatory",
+  "Pagoda",
+  "Lighthouse",
+  "Palace",
+  "Castle",
+  "Library",
+  "Fortress",
+  "Clock Tower",
+  "Conservatory",
+];
+// A full island has its own layout. Moving a building must never write simulated
+// completion into the learner's earned progress.
+const key = (owner: string, fullAccess = false) =>
+  fullAccess && owner !== "guest" ? "sagar:showcase:v1:" + owner : "sagar:construction:v1:" + owner;
+export function restoreVillage(owner: string, active = 0, fullAccess = false): Village {
   const original = emptyVillage(active);
   try {
-    const data = JSON.parse(localStorage.getItem(key(owner)) ?? "null");
+    const data = JSON.parse(localStorage.getItem(key(owner, fullAccess)) ?? "null");
+    // Keep existing placements when a chapter is appended to the shelf.
+    if (Array.isArray(data?.order) && data.order.length === plots.length - 1)
+      data.order.push(landmark(plots.length - 1));
     if (
       Array.isArray(data?.order) &&
       data.order.length === plots.length &&
@@ -29,18 +49,22 @@ export function restoreVillage(owner: string, active = 0): Village {
   } catch {
     /* Keep the default empty shell. */
   }
+  if (fullAccess && owner !== "guest") {
+    original.books = original.books.map(({ design }, i) => ({
+      design: design ?? designs.indexOf(showcaseDesigns[i] ?? "Palace"),
+      step: totalSteps,
+    }));
+  }
   return original;
 }
-export function saveVillage(owner: string, { order, books }: Village) {
+export function saveVillage(owner: string, { order, books }: Village, fullAccess = false) {
   try {
-    localStorage.setItem(key(owner), JSON.stringify({ order, books }));
+    localStorage.setItem(key(owner, fullAccess), JSON.stringify({ order, books }));
     return true;
   } catch {
     return false;
   }
 }
-export const draftFile = (chapter: number, round: number) =>
-  `chapter-${chapter + 1}-round-${round + 1}.js`;
 export const draftKey = (owner: string, file: string) => `sagar:draft:${owner}:${file}`;
 // Claim a guest save once, and only after it has been stored under the signed-in profile.
 export function carryVillage(owner: string) {

@@ -23,12 +23,14 @@ export default function WorldView({
   lab,
   ocean,
   onSea,
+  onFrame,
   teach,
   learned,
   sound,
 }: {
   ocean: boolean;
   onSea: (state: "ready" | "error") => void;
+  onFrame?: () => void;
   teach: () => void;
   learned: boolean;
   sound: Effects;
@@ -44,7 +46,7 @@ export default function WorldView({
   open: (target: Target) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
-  const latest = useRef({ open, enabled, village, focus, lab, moving, ocean });
+  const latest = useRef({ open, enabled, village, focus, lab, moving, ocean, onFrame });
   const stamp = useRef<Stamp>({ session, generation: 0 });
   const [bus] = useState(createBus);
   const markers = useRef<HTMLDivElement>(null);
@@ -70,7 +72,7 @@ export default function WorldView({
     if (ready || fault) reveal?.();
   }, [ready, fault, reveal]);
   useEffect(() => {
-    latest.current = { open, enabled, village, focus, lab, moving, ocean };
+    latest.current = { open, enabled, village, focus, lab, moving, ocean, onFrame };
   });
   useEffect(() => {
     const mine = { session, generation: ++generations };
@@ -105,7 +107,9 @@ export default function WorldView({
         if (latest.current.focus) send({ kind: "focus", target: latest.current.focus });
       }),
       bus.on("map.frame", (d) => {
-        if (sameStamp(d, mine)) paint(d.x, d.y, d.scale);
+        if (!sameStamp(d, mine)) return;
+        paint(d.x, d.y, d.scale);
+        latest.current.onFrame?.();
       }),
       bus.on("map.cursor", (d) => {
         if (sameStamp(d, mine)) markers.current?.toggleAttribute("data-turtle", d.onTurtle);

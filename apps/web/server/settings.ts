@@ -9,3 +9,6 @@ export function required(name: string) {
 export function enabled(service: "SANDBOX" | "VOICE" | "MODEL") {
   return process.env.KURMA_PAUSE !== "1" && process.env["ENABLE_" + service] === "1";
 }
+export function voiceConfigured() {
+  return enabled("MODEL") && enabled("VOICE") && !!process.env.SARVAM_API_KEY?.trim();
+}

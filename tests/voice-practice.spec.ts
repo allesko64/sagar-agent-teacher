@@ -1,4 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
+import { answers } from "./answers";
+import { solveExercise } from "./solve";
 
 test.use({
   launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] },
@@ -14,6 +16,7 @@ async function enter(page: Page) {
   const code = button(page, "Code");
   await expect(page.locator(".labbar")).toBeVisible();
   if (await code.isVisible()) await code.click();
+  await solveExercise(page, answers.decision);
   await button(page, "Teach Bittu").click();
   await expect(page.getByRole("dialog")).toContainText("Any language");
 }
@@ -93,6 +96,12 @@ test("mobile microphone denial offers a retry without a typing fallback", async 
 
 test("live captions and compact voice history stay beside the active draft", async ({ page }) => {
   await page.addInitScript(() => {
+    window.speechSynthesis.speak = (voice) => {
+      document.documentElement.dataset.question = voice.text;
+    };
+    window.speechSynthesis.cancel = () => {
+      delete document.documentElement.dataset.question;
+    };
     Object.defineProperty(window, "SpeechRecognition", {
       value: class {
         onresult?: (event: unknown) => void;
@@ -106,15 +115,26 @@ test("live captions and compact voice history stay beside the active draft", asy
   await enter(page);
   const chat = page.locator(".bittu-chat");
   await expect(chat).toBeVisible();
+  const root = page.locator("html");
+  await expect(root).toHaveAttribute("data-question", "How do I know which kind of reply I got?");
   await expect(page.locator(".teaching .filename")).toContainText("01-decision.js");
   await page.getByLabel("Live captions").selectOption("en-IN");
   for (let i = 0; i < 2; i++) {
     await button(page, "Start recording").click();
+    await expect(root).not.toHaveAttribute("data-question", /.+/);
     await expect(page.locator(".voice-text")).toHaveText("I check the kind first.");
     await expect(page.locator(".voice-time")).toHaveText(/00:0[1-9]/);
     await button(page, "Stop recording").click();
     await button(page, "Send recording").click();
+    await expect(root).toHaveAttribute(
+      "data-question",
+      i
+        ? "Can you give me an example of a valid sensor request?"
+        : "What should I do if the reply is missing?",
+    );
   }
+  await button(page, "Mute Bittu").click();
+  await expect(root).not.toHaveAttribute("data-question", /.+/);
   await expect(chat.locator(".bittu-answer")).toHaveCount(2);
   await expect(chat.locator(".bittu-line")).toHaveCount(3);
   await expect(chat.locator(".bittu-history")).toHaveCSS("font-size", "14px");

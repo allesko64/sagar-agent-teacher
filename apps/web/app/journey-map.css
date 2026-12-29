@@ -298,14 +298,6 @@
   margin-top: 18px;
   border-radius: 22px;
 }
-.voice-prompt small {
-  display: block;
-  font-size: 14px;
-  margin-top: 12px;
-  color: #b3cce1;
-  letter-spacing: normal;
-  text-transform: none;
-}
 @media (max-width: 540px) {
   .blueprints {
     grid-template-columns: repeat(5, 1fr);

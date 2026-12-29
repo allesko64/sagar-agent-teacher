@@ -239,7 +239,7 @@ body:has(.in-lab) .coin.flying {
 .bench .reader :where(button):not(:disabled):hover {
   background-color: #213454;
 }
-.reader :is(.lesson-tabs, .task-list) [aria-pressed="true"] {
+.reader .lesson-tabs [aria-pressed="true"] {
   background: #1e3252;
   color: #f2f8ff;
   box-shadow: inset 0 0 0 1px #35547a;
@@ -346,36 +346,21 @@ body:has(.in-lab) .coin.flying {
   overflow: hidden;
   font-size: 0.86em;
 }
-.task-list {
-  display: grid;
-  gap: 5px;
-  font-size: var(--ui);
-}
-.task-list button {
-  justify-content: start;
-  padding: 8px 12px;
-  gap: 14px;
+.reader table {
+  width: 100%;
+  border-collapse: collapse;
   text-align: left;
-  white-space: normal;
+  font-size: 0.87em;
+  line-height: 1.5;
+  margin-bottom: 1em;
 }
-.task-list span {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 1.85em;
-  height: 1.85em;
-  border-radius: 50%;
-  background: #0b1429;
-  border: 1px solid #3a5073;
-  color: var(--muted);
-  font: 400 0.92em var(--heading);
+.reader :is(th, td) {
+  vertical-align: top;
+  padding: 0.6em 0.35em;
+  border-bottom: 1px solid var(--line);
 }
-.task-list :where([aria-pressed="true"]) span {
-  border-color: #6acdd9;
-  color: #82e7ef;
-}
-.task-list svg {
-  color: var(--gold);
+.reader :is(th, code) {
+  color: #ffdb8a;
 }
 .reader summary {
   cursor: pointer;
@@ -473,16 +458,14 @@ body:has(.in-lab) .coin.flying {
     600 0.74em "Segoe UI",
     sans-serif;
 }
-.filename i,
-.file-rail i {
+.filename i {
   width: 8px;
   height: 8px;
   background: #ffa500;
   flex: none;
   border-radius: 50%;
 }
-.tools .check-all,
-.tools .check-all:not(:disabled):hover {
+.tools .check-all {
   color: #0a0a0a;
   background: white;
   border-radius: 0.68em;
@@ -490,6 +473,11 @@ body:has(.in-lab) .coin.flying {
   padding: 0 0.85em;
   margin-left: 0.65em;
   font-weight: 500;
+}
+.tools .check-all:disabled {
+  color: #c7d4ef;
+  background: #26334e;
+  opacity: 1;
 }
 .tools .check-all:not(:disabled):hover {
   background: #ddd;
@@ -501,33 +489,49 @@ body:has(.in-lab) .coin.flying {
   line-height: 1.4;
   padding: 0.55em 1.3em;
 }
+.lab-tip[data-gate="true"] {
+  display: block;
+}
+.lab-tip[data-gate="true"][data-passed="true"] {
+  color: #7ee897;
+}
+.lab-tip:has(.diff-legend) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.diff-legend {
+  display: inline-flex;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+  margin-left: auto;
+}
+.diff-legend :where(span:first-child),
+.code .monaco-diff-editor .insert-sign {
+  color: #7ee897;
+}
+.diff-legend :where(span:last-child),
+.code .monaco-diff-editor .delete-sign {
+  color: #ff9b96;
+}
+.code .monaco-diff-editor :is(.insert-sign, .delete-sign) {
+  justify-content: center;
+}
+.code .monaco-diff-editor :is(.insert-sign, .delete-sign)::before {
+  font-size: 16px;
+  font-weight: bold;
+}
+/* Monaco uses a deletion placeholder in the old line-number column for new lines. */
+.code .original .margin-view-zones .gutter-delete {
+  background-color: var(--vscode-diffEditorGutter-insertedLineBackground);
+}
 .editor-row {
   flex: 1;
   min-height: 0;
   align-items: stretch;
-}
-.file-rail {
-  width: clamp(48px, 3.5vw, 68px);
-  flex: none;
-  border-right: 1px solid var(--line);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 14px 0;
-  overflow: auto;
-}
-.file-rail button {
-  position: relative;
-  width: 76%;
-  aspect-ratio: 1;
-  flex: none;
-  border-radius: 10px;
-}
-.file-rail i {
-  position: absolute;
-  top: 3px;
-  right: 3px;
 }
 .code {
   background:
@@ -656,7 +660,6 @@ body:has(.in-lab) .coin.flying {
 }
 @media (max-width: 600px) {
   .chapter-heading span,
-  .file-rail,
   .lab-tip,
   .output-bar span,
   .filename .file-symbol {
@@ -771,15 +774,12 @@ body:has(.in-lab) .coin.flying {
 .result[data-pass="true"] {
   --tone: #7fe3ae;
 }
-.result summary,
-.verdict {
+.result summary {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 9px;
   padding: 7px 12px;
-}
-.result summary {
   cursor: pointer;
   border-radius: 8px;
 }
@@ -789,11 +789,8 @@ body:has(.in-lab) .coin.flying {
   stroke-width: 3;
   color: var(--tone);
 }
-.result :is(summary, .verdict) span {
+.result summary span {
   color: var(--muted);
-}
-.verdict button {
-  margin: 0 0 0 auto;
 }
 .result dl {
   display: grid;

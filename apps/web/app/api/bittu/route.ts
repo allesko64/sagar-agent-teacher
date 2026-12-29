@@ -1,43 +1,38 @@
 import { cookies } from "next/headers";
-import { maxBytes } from "../../../bittu/contract";
-import { hasVoice } from "../../../bittu/languages";
+import { maxBytes, type Transcript } from "../../../bittu/contract";
+import { hasVoice, providerLanguage } from "../../../bittu/languages";
 import { identity } from "../../../server/auth";
 import { displayView, lessonLine } from "../../../server/bittu/localization";
 import { evaluate, synthesize, transcribe } from "../../../server/bittu/sarvam";
-import { openAttempt, playbackLine, reserveTranslation, submit } from "../../../server/bittu/store";
 import {
-  audioFile,
-  bounded,
-  isId,
-  object,
-  parsePreference,
-  parseStart,
-} from "../../../server/bittu/validation";
+  openAttempt,
+  playbackLine,
+  reserveTranslation,
+  scoreReview,
+  submit,
+} from "../../../server/bittu/store";
+import { audioFile, object, parsePreference, parseStart } from "../../../server/bittu/validation";
 import { database } from "../../../server/db";
+import { bounded, isId, requestOrigin } from "../../../server/http";
 import { Problem } from "../../../server/service";
-import { enabled } from "../../../server/settings";
+import { voiceConfigured } from "../../../server/settings";
 
 export const maxDuration = 60;
 export const runtime = "nodejs";
 const reply = (data: object, status = 200) =>
   Response.json(data, { status, headers: { "Cache-Control": "private, no-store" } });
 export async function POST(req: Request) {
+  // A validated transcript can still help the speaker retry if assessment fails.
+  let transcript: Transcript | undefined;
   try {
-    const origin = req.headers.get("origin");
-    if (
-      !origin ||
-      !URL.canParse(origin) ||
-      new URL(origin).host !== req.headers.get("host") ||
-      new URL(origin).protocol !== new URL(req.url).protocol ||
-      req.headers.get("x-bittu") !== "1"
-    )
-      throw new Problem(403, "Origin rejected.");
+    const origin = requestOrigin(req);
+    if (req.headers.get("x-bittu") !== "1") throw new Problem(403, "Origin rejected.");
     const preference = parsePreference(req.headers.get("x-bittu-language"));
     const mime = req.headers.get("content-type") ?? "";
     const opening = mime.split(";")[0] === "application/json";
     const limit = opening ? 2048 : maxBytes;
     if (Number(req.headers.get("content-length")) > limit) throw new Problem(413, "Message too large.");
-    if (!enabled("MODEL") || !enabled("VOICE") || !process.env.SARVAM_API_KEY)
+    if (!voiceConfigured())
       throw new Problem(
         503,
         "Bittu needs Sarvam voice and model access. Check the server configuration.",
@@ -53,7 +48,7 @@ export async function POST(req: Request) {
         httpOnly: true,
         sameSite: "strict",
         path: "/api/bittu",
-        secure: origin.startsWith("https:"),
+        secure: origin.protocol === "https:",
         maxAge: 86400,
       });
     }
@@ -66,6 +61,10 @@ export async function POST(req: Request) {
       } catch {
         throw new Problem(400, "Invalid lesson request.");
       }
+      if (object(data, ["review"])) {
+        if (!isId(data.review)) throw new Problem(400, "Invalid review request.");
+        return reply(await scoreReview(db, owner, data.review, preference));
+      }
       if (object(data, ["play", "index"])) {
         if (
           !isId(data.play) ||
@@ -77,7 +76,9 @@ export async function POST(req: Request) {
         )
           throw new Problem(400, "Invalid playback request.");
         const text = await playbackLine(db, owner, data.play, data.index);
-        const audio = await synthesize(await lessonLine(text, preference), preference);
+        // Give Bulbul native-script Hindi even when the learner reads Roman Hinglish.
+        const spokenMode = preference === "hinglish" ? "hinglish-deva" : preference;
+        const audio = await synthesize(await lessonLine(text, spokenMode), providerLanguage(spokenMode));
         return new Response(audio, {
           headers: { "Content-Type": "audio/wav", "Cache-Control": "private, no-store" },
         });
@@ -94,12 +95,18 @@ export async function POST(req: Request) {
       owner,
       id,
       Number(revision),
-      () => transcribe(file, preference),
+      async () => {
+        transcript = await transcribe(file, preference);
+        return transcript;
+      },
       evaluate,
     );
     return reply(await displayView(view, preference));
   } catch (error) {
-    if (error instanceof Problem) return reply({ error: error.message }, error.status);
-    return reply({ error: "Couldn’t reach Bittu. Your progress is saved. Please retry." }, 503);
+    if (error instanceof Problem) return reply({ error: error.message, transcript }, error.status);
+    return reply(
+      { error: "Couldn’t reach Bittu. Your progress is saved. Please retry.", transcript },
+      503,
+    );
   }
 }

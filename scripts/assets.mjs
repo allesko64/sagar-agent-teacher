@@ -1,6 +1,7 @@
 import { build } from "esbuild";
 import { cpSync, mkdirSync } from "node:fs";
-const root = "apps/web/",
+import { fileURLToPath } from "node:url";
+const root = fileURLToPath(new URL("../apps/web/", import.meta.url)),
   out = root + "public/runtime/";
 mkdirSync(out, { recursive: true });
 cpSync(root + "node_modules/monaco-editor/min/vs", out + "vs", { recursive: true });

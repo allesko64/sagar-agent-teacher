@@ -1,6 +1,7 @@
 import type { View } from "../../bittu/contract";
-import type { Language, Preference } from "../../bittu/languages";
+import type { Preference, ResponseMode } from "../../bittu/languages";
 import { Problem } from "../service";
+import { hinglishLine } from "./hinglish";
 import { translate } from "./sarvam";
 import { validateSpeech } from "./validation";
 
@@ -8,7 +9,7 @@ import { validateSpeech } from "./validation";
 const translations = new Map<string, Promise<string>>();
 const symbols = /\bn(?:\s*[−=]\s*\d+)?\b|\d+/g;
 
-async function translateLine(text: string, language: Language, authorize?: () => Promise<void>) {
+async function translateLine(text: string, language: ResponseMode, authorize?: () => Promise<void>) {
   await authorize?.();
   const input = text.replace(symbols, (part) => `\`${part}\``);
   const output = validateSpeech(await translate(input, "en-IN", language));
@@ -27,10 +28,15 @@ async function translateLine(text: string, language: Language, authorize?: () =>
 
 export function lessonLine(
   text: string,
-  language: Language,
+  language: ResponseMode,
   authorize?: () => Promise<void>,
 ): Promise<string> {
   if (language === "en-IN") return Promise.resolve(text);
+  if (language === "hinglish" || language === "hinglish-deva") {
+    const copy = hinglishLine(text, language);
+    if (!copy) return Promise.reject(new Problem(502, "Hinglish unavailable."));
+    return Promise.resolve(copy);
+  }
   const key = JSON.stringify([language, text]);
   const cached = translations.get(key);
   if (cached) return cached;

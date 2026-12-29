@@ -30,6 +30,13 @@ export function journey({ design, step }: Progress) {
 export function advance(p: Progress, action: "code" | "teach"): Progress {
   return journey(p).next === action ? { ...p, step: p.step + 1 } : p;
 }
+// Only the unfinished pair can be reopened. Completed rounds keep their rewards.
+export function codeProgress(p: Progress, round: number, passed: boolean): Progress {
+  const current = journey(p);
+  if (current.round !== round) return p;
+  if (passed) return advance(p, "code");
+  return current.next === "teach" ? { ...p, step: p.step - 1 } : p;
+}
 export function frame(design: number, phase: number) {
   return design * stages.length + phase - 1;
 }

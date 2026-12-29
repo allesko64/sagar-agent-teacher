@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { buildActions, designs, stages } from "../apps/web/features/game/journey";
+import { tasks } from "../apps/web/lab/catalog";
+import { answers } from "./answers";
+import { solveExercise } from "./solve";
 
 test.use({
   launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] },
@@ -54,6 +57,7 @@ test("three code and voice pairs construct one building and preserve it while st
   for (const [round, button] of buildActions.entries()) {
     if (round > 0) await page.locator(".launch").click();
     await expect(page.locator(".pace")).toContainText("Round " + (round + 1));
+    await solveExercise(page, answers[tasks[round].id]);
     await click("Teach Bittu");
     if (round === 0) {
       await click("Back to ocean");
@@ -66,6 +70,8 @@ test("three code and voice pairs construct one building and preserve it while st
     await click("Start recording");
     await expect(page.locator(".voice-time")).toHaveText(/00:0[1-9]/);
     await click("Stop recording");
+    await expect(page.getByRole("button", { name: button })).toHaveCount(0);
+    await click("Send recording");
     await click(button);
     await expect(page.locator(".launch")).toHaveAccessibleName(
       new RegExp("Lighthouse.*" + (round + 1) + "/3"),

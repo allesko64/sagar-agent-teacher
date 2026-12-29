@@ -142,6 +142,7 @@ function Route({ village, review }: { village: Village; review: (round: number) 
 
 export function JourneyMap({
   panel,
+  fullAccess,
   village,
   show,
   sound,
@@ -157,6 +158,7 @@ export function JourneyMap({
   ocean,
 }: {
   panel: Panel;
+  fullAccess: boolean;
   village: Village;
   show: (p: Panel) => void;
   sound: ReturnType<typeof useSound>;
@@ -263,7 +265,8 @@ export function JourneyMap({
                 <p>
                   <CodeXml />
                   <span>
-                    <strong>Code with Sagar</strong>Open the coding lab and work on one exercise.
+                    <strong>Code with Sagar</strong>Write a solution and pass all the examples to unlock
+                    teaching.
                   </span>
                 </p>
                 <p>
@@ -272,7 +275,7 @@ export function JourneyMap({
                     <strong>Teach Bittu</strong>
                     {assessed
                       ? "Explain the concept, then help Bittu debug his code in two to four questions."
-                      : "Explain your code aloud in any language. Listen back or retry, then confirm your recording."}
+                      : "Explain your code aloud in any language. Listen back or retry, then send your recording."}
                   </span>
                 </p>
                 <p>
@@ -294,11 +297,15 @@ export function JourneyMap({
               </>
             )}
             <p className="design-note">
-              {complete
-                ? "Chapter complete · Your building is ready."
-                : assessed
-                  ? "Pass Bittu’s teaching test to build the next stage."
-                  : "Preview · Code and voice aren’t graded yet."}
+              {fullAccess
+                ? "All rounds are open. Select a book icon to practice coding and teach Bittu."
+                : complete
+                  ? "Chapter complete · Your building is ready."
+                  : p.step % 2 === 0
+                    ? "Pass the coding examples, then teach Bittu to unlock the next exercise."
+                    : assessed
+                      ? "Pass Bittu’s teaching test to build the next stage."
+                      : "Send Bittu your explanation to build the next stage."}
             </p>
             <button className="gold" onClick={complete ? (nextBook ?? back) : start}>
               {complete ? (nextBook ? "Next chapter" : "Back to chapters") : action}

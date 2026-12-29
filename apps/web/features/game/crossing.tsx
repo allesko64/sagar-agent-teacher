@@ -1,10 +1,14 @@
 import { Zap } from "lucide-react";
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { art, crossingMs } from "./assets.config";
 import { Lightning } from "./lightning";
 import type { Effects } from "./sound";
 
-type Trip = { destination: boolean; duration: number };
+type Trip = {
+  destination: boolean;
+  phase: "depart" | "covered" | "arrive";
+  timing: typeof crossingMs.first;
+};
 
 const sparks = Array.from(
   { length: 56 },
@@ -16,39 +20,67 @@ export function useCrossing(sound: Effects) {
   const [ready, setReady] = useState<"loading" | "ready" | "error">("loading");
   const [trip, setTrip] = useState<Trip>();
   const portal = useRef<HTMLButtonElement>(null);
+  const mist = useRef<HTMLDivElement>(null);
+  const restoreFocus = useRef(false);
   const visited = useRef(false);
   function travel() {
     if (trip || ready !== "ready") return;
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const duration = reduced ? 0 : visited.current ? crossingMs.repeat : crossingMs.first;
-    visited.current = true;
-    if (!duration) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setOcean(!ocean);
       return;
     }
-    setTrip({ destination: !ocean, duration });
-    void sound.cross(duration / 1000);
+    const timing = visited.current ? crossingMs.repeat : crossingMs.first;
+    visited.current = true;
+    restoreFocus.current = document.activeElement === portal.current;
+    setTrip({ destination: !ocean, phase: "depart", timing });
+    void sound.cross(timing.depart / 1000);
   }
+  const reveal = useCallback(() => {
+    setTrip((current) => (current?.phase === "covered" ? { ...current, phase: "arrive" } : current));
+  }, []);
   useEffect(() => {
-    if (!trip) return;
-    const change = () => setOcean(trip.destination);
-    const switchBase = setTimeout(change, trip.duration * 0.575);
+    if (!trip) {
+      if (restoreFocus.current) portal.current?.focus({ preventScroll: true });
+      restoreFocus.current = false;
+      return;
+    }
+    let live = true;
     const finish = () => {
-      change();
+      if (!live) return;
+      live = false;
+      setOcean(trip.destination);
       setTrip(undefined);
-      portal.current?.focus({ preventScroll: true });
     };
-    const done = setTimeout(finish, trip.duration);
-    const visibility = () => {
-      if (document.hidden) finish();
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const skip = () => {
+      if (document.hidden || motion.matches) finish();
     };
-    document.addEventListener("visibilitychange", visibility);
+    // Freeze the closed clouds until Phaser projects the new map. Only a stalled
+    // renderer needs the fallback. The animation itself owns both other phases.
+    let fallback: ReturnType<typeof setTimeout> | undefined;
+    if (trip.phase === "covered") {
+      fallback = setTimeout(reveal, 1000);
+    } else {
+      const animation = mist.current?.getAnimations()[0];
+      if (!animation) finish();
+      else
+        void animation.finished.then(() => {
+          if (!live) return;
+          if (trip.phase === "arrive") return finish();
+          setOcean(trip.destination);
+          setTrip({ ...trip, phase: "covered" });
+        }, finish);
+    }
+    document.addEventListener("visibilitychange", skip);
+    motion.addEventListener("change", skip);
+    skip();
     return () => {
-      clearTimeout(switchBase);
-      clearTimeout(done);
-      document.removeEventListener("visibilitychange", visibility);
+      live = false;
+      clearTimeout(fallback);
+      document.removeEventListener("visibilitychange", skip);
+      motion.removeEventListener("change", skip);
     };
-  }, [trip]);
+  }, [trip, reveal]);
   const label =
     ready === "loading"
       ? "Loading Bittu’s ocean"
@@ -80,15 +112,28 @@ export function useCrossing(sound: Effects) {
     if (ready === "loading") setOcean(destination);
     else travel();
   }
-  return { ocean, button, ready, setReady, trip, visitSide };
+  const duration = trip?.timing[trip.phase === "arrive" ? "arrive" : "depart"];
+  return {
+    ocean,
+    button,
+    ready,
+    setReady,
+    trip,
+    visitSide,
+    duration,
+    onFrame: trip?.phase === "covered" ? reveal : undefined,
+    overlay: trip && <Crossing trip={trip} mist={mist} />,
+  };
 }
 
-export function Crossing({ duration }: { duration: number }) {
+function Crossing({ trip, mist }: { trip: Trip; mist: RefObject<HTMLDivElement | null> }) {
   return (
     <div
       aria-hidden="true"
       className="crossing"
-      style={{ "--travel": duration + "ms", "--cloud": "url(" + art.cloud + ")" } as CSSProperties}
+      data-phase={trip.phase}
+      data-to={trip.destination ? "sea" : "sky"}
+      style={{ "--cloud": "url(" + art.cloud + ")" } as CSSProperties}
     >
       <div className="charge" />
       <div className="sparks">
@@ -102,7 +147,7 @@ export function Crossing({ duration }: { duration: number }) {
       <div className="impact" />
       <div className="shock" />
       <div className="shock echo" />
-      <div className="mist" />
+      <div className="mist" ref={mist} />
       <div className="clouds">
         <i />
         <i />

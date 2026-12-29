@@ -19,7 +19,6 @@ export const awards: Record<string, { xp: number; coins: number }> = {
 };
 // Keys omit the content version so a corrected task never pays twice.
 export const awardKey = (objective: string) => "agent-loop/" + objective;
-export const objectiveOf = (key: string) => key.slice("agent-loop/".length);
 export class Locked extends Error {}
 const lockedReason = "Pass all three tasks together to unlock the final exercise.";
 const rank = (fact: string) =>
@@ -58,12 +57,4 @@ export function project(completed: string[], totals = { xp: 0, coins: 0 }, revis
 export function locked(world: World, action: Action): string | null {
   if ((action === "raid" || action === "teach") && world.raid === "locked") return lockedReason;
   return null;
-}
-export function prize(keys: string[]) {
-  return keys
-    .map(objectiveOf)
-    .reduce(
-      (sum, o) => ({ xp: sum.xp + (awards[o]?.xp ?? 0), coins: sum.coins + (awards[o]?.coins ?? 0) }),
-      { xp: 0, coins: 0 },
-    );
 }

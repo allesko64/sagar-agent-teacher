@@ -35,6 +35,19 @@ dialog.teaching {
 .bittu-chat .bittu-heading {
   padding: 14px var(--gutter) 8px;
 }
+.bittu-heading .bittu-sound {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  color: #83e8dd;
+  background: #172b45;
+}
+.bittu-heading h2 + .bittu-sound {
+  margin-left: auto;
+}
+.bittu-sound[aria-label="Unmute Bittu"] {
+  color: var(--muted);
+}
 .bittu-chat h2 {
   margin: 0;
   color: var(--gold);

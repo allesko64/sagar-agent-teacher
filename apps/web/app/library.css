@@ -488,13 +488,6 @@
   width: 20px;
   height: 20px;
 }
-.library .preview-volume {
-  background: #f5ebd7;
-  border: 1px solid #bbaa8a;
-  color: var(--ink);
-  box-shadow: none;
-  gap: 9px;
-}
 .library-dialog {
   color: var(--ink);
 }

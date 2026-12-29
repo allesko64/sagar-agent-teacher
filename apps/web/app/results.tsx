@@ -2,13 +2,8 @@ import { Check, X } from "lucide-react";
 import { type Example, getTask } from "../lab/catalog";
 import { expectedTrace, judge } from "../runner/compare";
 import type { Outcome } from "../runner/exercise";
+import type { Report } from "../runner/local";
 
-export type Report = {
-  task: string;
-  // What was graded, so older results can be marked once the code moves on.
-  source: string;
-  run?: Outcome[];
-};
 const notes: Record<string, string> = {
   pass: "Matches",
   answer: "Different value",
@@ -65,16 +60,15 @@ export function Results({ report, stale }: { report: Report; stale: boolean }) {
   return (
     <div className="results" data-stale={stale}>
       {stale && <p>Your code has changed since these results.</p>}
-      {report.run &&
-        getTask(report.task).examples.map((example, i) => (
-          <ExampleCard
-            key={show(example.input)}
-            task={report.task}
-            example={example}
-            outcome={report.run?.[i]}
-            number={i + 1}
-          />
-        ))}
+      {getTask(report.task).examples.map((example, i) => (
+        <ExampleCard
+          key={show(example.input)}
+          task={report.task}
+          example={example}
+          outcome={report.run[i]}
+          number={i + 1}
+        />
+      ))}
     </div>
   );
 }

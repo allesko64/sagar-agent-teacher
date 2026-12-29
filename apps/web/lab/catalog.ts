@@ -1,6 +1,7 @@
+import { aiRounds } from "./ai-tasks";
 export const version = "agent-loop@1";
 export type Example = { input: unknown; expected: unknown };
-export type Exercise = "classify" | "dispatch" | "loop";
+export type Exercise = "classify" | "dispatch" | "loop" | "collect";
 export type Task = {
   id: string;
   file: string;
@@ -21,8 +22,12 @@ export const tasks: Task[] = [
     title: "Read the reply",
     type: "classify",
     requires: [],
-    goal: 'Return the original reply for a final with nonblank text, or a sensor tool call with args.unit equal to "C". For everything else return {kind:"invalid"}.',
-    starter: `// Return a valid reply unchanged. Check the kind first.
+    goal: 'Ira needs to tell a reading from a request. In solve(reply), return the original reply for a final with nonblank text, or a sensor tool call with args.unit equal to "C". For everything else return {kind:"invalid"}.',
+    starter: `// Round 1 · Read the reply
+// Keep a final with nonblank text or a sensor request in C.
+// Return {kind:"invalid"} for any other reply.
+// Careful: A missing reply has no kind.
+// Stuck? Open Your task and choose Hint.
 function solve(reply) {
   // Handle final text and sensor requests here.
   return { kind: "invalid" }
@@ -30,12 +35,17 @@ function solve(reply) {
     hints: [
       "What separates an answer from a request?",
       "Use reply?.kind to handle a missing reply.",
-      "Check typeof text before calling trim(). Check the tool name and args?.unit too.",
+      "const text = reply?.text\nconst hasText = typeof text === 'string' && text.trim().length > 0",
     ],
     examples: [
       { input: end, expected: end },
       { input: ask, expected: ask },
-      { input: { kind: "final", text: "" }, expected: { kind: "invalid" } },
+      { input: { kind: "final", text: "  " }, expected: { kind: "invalid" } },
+      { input: { kind: "final", text: 24 }, expected: { kind: "invalid" } },
+      { input: { ...ask, args: { unit: "F" } }, expected: { kind: "invalid" } },
+      { input: { ...ask, name: "pump" }, expected: { kind: "invalid" } },
+      { input: null, expected: { kind: "invalid" } },
+      { input: { kind: "final", text: "  0  " }, expected: { kind: "final", text: "  0  " } },
     ],
   },
   {
@@ -44,8 +54,13 @@ function solve(reply) {
     title: "Call the sensor",
     type: "dispatch",
     requires: ["decision"],
-    goal: 'Accept only {name:"sensor", args:{unit:"C"}}. Call sensor() once and return {value:reading}. Return {error:"invalid"} for invalid calls or {error:"failed"} if the sensor throws.',
-    starter: `// sensor() is supplied. It returns a number or throws.
+    goal: 'Dev wants one reading per valid call. In solve(call), accept only {name:"sensor", args:{unit:"C"}}. Call sensor() once and return {value:reading}. Return {error:"invalid"} for invalid calls or {error:"failed"} if the sensor throws.',
+    starter: `// Round 2 · Call the sensor
+// Accept only the sensor with args.unit equal to "C".
+// sensor() returns a number or throws. Wrap it as {value}.
+// Use {error:"invalid"} for bad calls and {error:"failed"} on throw.
+// Careful: Zero is a valid reading.
+// Stuck? Open Your task and choose Hint.
 function solve(call) {
   // Validate the request before calling the tool.
   return { error: "invalid" }
@@ -53,22 +68,30 @@ function solve(call) {
     hints: [
       "Check name and unit before doing any work.",
       "Inside try, wrap the sensor reading in an object. Zero is a valid reading.",
-      "Use catch to turn a thrown error into the failed result.",
+      "try { /* read once */ } catch { return {error: 'failed'} }",
     ],
     examples: [
       { input: { call: ask, reading: 24 }, expected: { value: 24 } },
+      { input: { call: ask, reading: 0 }, expected: { value: 0 } },
+      { input: { call: ask, failed: true }, expected: { error: "failed" } },
+      { input: { call: { ...ask, args: { unit: "F" } } }, expected: { error: "invalid" } },
+      { input: { call: { name: "sensor" } }, expected: { error: "invalid" } },
       { input: { call: { name: "pump" }, reading: 24 }, expected: { error: "invalid" } },
     ],
   },
   {
     id: "loop",
     file: "03-loop.js",
-    title: "Stop the loop",
+    title: "Interview · Stop the loop",
     type: "loop",
     requires: ["tool"],
-    goal: 'Call chat(history) at most limit times. For each tool reply append tool(reply) to history. Return the final text, "invalid" for bad replies, "failed" for tool errors or "limit" when out of steps.',
-    starter: `// chat(history) returns {kind:"tool"|"final"|"invalid", ...}
+    goal: 'Meera needs a fixed request budget. In solve(limit), start with an empty history. Call chat(history) at most limit times. For each tool reply append tool(reply) to history. Return the final text, "invalid" for bad replies, "failed" for tool errors or "limit" when out of steps.',
+    starter: `// Round 3 · Interview · Stop the loop
+// Return final text or "invalid", "failed" or "limit".
+// chat(history) returns {kind:"tool"|"final"|"invalid", ...}
 // tool(reply) returns {value:number} or {error:"failed"}
+// Careful: The last permitted call can still give a final answer.
+// Stuck? Open Your task and choose Hint.
 function solve(limit) {
   const history = []
   // Each chat call costs one step. Stop immediately on final.
@@ -77,11 +100,16 @@ function solve(limit) {
     hints: [
       "A zero budget means zero calls.",
       "Use a bounded for loop. Read reply.kind on every step.",
-      "Return reply.text immediately on final. Check the tool result for error before history.push(result).",
+      "const reply = chat(history)\nif (reply.kind === 'final') return reply.text",
     ],
     examples: [
       { input: { limit: 2, script: [ask, end], reading: 24 }, expected: end.text },
       { input: { limit: 1, script: [ask], reading: 24 }, expected: "limit" },
+      { input: { limit: 0, script: [end] }, expected: "limit" },
+      { input: { limit: 2, script: [end, ask] }, expected: end.text },
+      { input: { limit: 1, script: [{ kind: "invalid" }] }, expected: "invalid" },
+      { input: { limit: 2, script: [ask], failed: true }, expected: "failed" },
+      { input: { limit: 3, script: [ask, ask, end], reading: 24 }, expected: end.text },
     ],
   },
 ];
@@ -119,20 +147,81 @@ function solve(limit) {
   ],
 };
 export const exercises = [...tasks, raid];
-export function teachingQuestion(ready: boolean) {
-  return ready ? "When should a loop stop?" : "What is a loop?";
+
+export const draftFile = (chapter: number, round: number) =>
+  aiRounds[chapter - 2]?.[round]?.file ?? `chapter-${chapter + 1}-round-${round + 1}.js`;
+
+// Chapter two runs locally. Keep it out of the agent lab's server submission list.
+export const loopTasks: Task[] = [
+  {
+    id: "shells",
+    title: "Number the shells",
+    goal: "Write collect(n) to return the numbers from 0 up to, but excluding, n. For 4 shells, return [0, 1, 2, 3].",
+    hints: [
+      "Start your counter at zero.",
+      "Add the counter to values with values.push(i).",
+      "Increase i by one each time and stop before n.",
+    ],
+    examples: [
+      { input: 0, expected: [] },
+      { input: 1, expected: [0] },
+      { input: 4, expected: [0, 1, 2, 3] },
+      { input: 7, expected: [0, 1, 2, 3, 4, 5, 6] },
+    ],
+  },
+  {
+    id: "countdown",
+    title: "Count down",
+    goal: "Write collect(n) to count down from n to 1. For 4, return [4, 3, 2, 1]. Leave zero out.",
+    hints: [
+      "Start your counter at n.",
+      "Push the current number before changing it.",
+      "Decrease the counter by one while it is positive.",
+    ],
+    examples: [
+      { input: 0, expected: [] },
+      { input: 1, expected: [1] },
+      { input: 4, expected: [4, 3, 2, 1] },
+      { input: 7, expected: [7, 6, 5, 4, 3, 2, 1] },
+    ],
+  },
+  {
+    id: "evens",
+    title: "Collect even numbers",
+    goal: "Write collect(n) to return only the even numbers from 0 up to, but excluding, n. For 5, return [0, 2, 4].",
+    hints: [
+      "Zero is even.",
+      "Try a loop that takes two steps at a time.",
+      "Test both even and odd values of n.",
+    ],
+    examples: [
+      { input: 0, expected: [] },
+      { input: 1, expected: [0] },
+      { input: 4, expected: [0, 2] },
+      { input: 5, expected: [0, 2, 4] },
+      { input: 8, expected: [0, 2, 4, 6] },
+    ],
+  },
+].map((lesson, round) => ({
+  ...lesson,
+  file: draftFile(1, round),
+  type: "collect" as const,
+  requires: [],
+  starter: `function collect(n) {
+  const values = [];
+  // Write your loop here.
+  return values;
+}`,
+}));
+
+const chapters = [tasks, loopTasks, ...aiRounds];
+const allTasks = [...chapters.flat(), raid];
+export function roundTask(chapter: number, round: number) {
+  const task = chapters[chapter]?.[round];
+  if (!task) throw Error("Unknown exercise");
+  return task;
 }
-export const chapter = {
-  title: "AI Agents",
-  lab: "kurma",
-  id: version,
-  primer:
-    "The model can answer or request a tool. Your agent runs that tool, remembers its observation, then asks the model again. One model call uses one step. A final answer on the last allowed step counts.",
-  trace: ["Model requests sensor", "Sensor returns 24°C", "Model answers on step 2", "Stop immediately"],
-  tasks,
-  raid,
-};
-export function validate(list = tasks, extra = [raid]) {
+export function validate(list = chapters.flat(), extra = [raid]) {
   const ids = new Set([...list, ...extra].map((t) => t.id));
   if (!list.length || ids.size !== list.length + extra.length)
     throw Error("Duplicate or empty task list");
@@ -145,7 +234,7 @@ export function validate(list = tasks, extra = [raid]) {
   }
 }
 export function getTask(id: string) {
-  const task = exercises.find((t) => t.id === id);
+  const task = allTasks.find((t) => t.id === id);
   if (!task) throw Error("Unknown task");
   return task;
 }

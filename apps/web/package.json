@@ -2,8 +2,8 @@
   "name": "web",
   "private": true,
   "scripts": {
-    "dev": "next dev --webpack",
-    "build": "next build --webpack",
+    "dev": "node ../../scripts/assets.mjs && next dev --webpack",
+    "build": "node ../../scripts/assets.mjs && tsx ../../scripts/validate.ts && next build --webpack",
     "start": "next start",
     "lint": "biome lint ."
   },

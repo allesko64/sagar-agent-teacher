@@ -1,5 +1,6 @@
 import { type Cue, chapters, cues, maxBytes, type TopicId } from "../../bittu/contract";
-import { isLanguage, type Preference } from "../../bittu/languages";
+import { isResponseMode, type Preference } from "../../bittu/languages";
+import { isId } from "../http";
 import { Problem } from "../service";
 
 export function object(value: unknown, keys: string[]): value is Record<string, unknown> {
@@ -14,7 +15,7 @@ export function object(value: unknown, keys: string[]): value is Record<string, 
 
 export function parsePreference(value: string | null): Preference {
   if (value === null || value === "auto") return "auto";
-  if (isLanguage(value)) return value;
+  if (isResponseMode(value)) return value;
   throw new Problem(400, "Unsupported lesson language.");
 }
 
@@ -47,27 +48,6 @@ export function parseStart(input: unknown): {
     context: input.context,
     retry: input.retry,
   };
-}
-export function isId(id: unknown): id is string {
-  return typeof id === "string" && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id);
-}
-
-export async function bounded(body: ReadableStream<Uint8Array> | null, limit: number) {
-  if (!body) throw new Problem(400, "Missing data.");
-  const reader = body.getReader();
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  while (true) {
-    const item = await reader.read();
-    if (item.done) break;
-    size += item.value.byteLength;
-    if (size > limit) {
-      await reader.cancel();
-      throw new Problem(413, "Message too large.");
-    }
-    chunks.push(item.value);
-  }
-  return Buffer.concat(chunks);
 }
 export function audioFile(mime: string, bytes: Buffer) {
   const format = mime.split(";")[0].trim().toLowerCase();

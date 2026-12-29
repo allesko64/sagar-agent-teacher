@@ -1,9 +1,11 @@
-import type { TopicId } from "../../bittu/contract";
+import type { ScoreReview, TopicId, Transcript } from "../../bittu/contract";
+import type { Preference } from "../../bittu/languages";
 import type { DB, Query } from "../db";
 import { Problem } from "../service";
 import { begin, respond } from "./engine";
+import { generateReview } from "./review";
 import { topics } from "./topics";
-import type { Attempt, Evaluate, Speech } from "./types";
+import type { Attempt, Evaluate } from "./types";
 import type { parseStart } from "./validation";
 
 type Row = { state: Attempt; topic: TopicId; round: number };
@@ -53,11 +55,45 @@ export async function openAttempt(db: DB, owner: string, input: ReturnType<typeo
   });
 }
 
-async function mediaLimit(q: Query, owner: string, kind: "listen" | "translate") {
+async function mediaLimit(q: Query, owner: string, kind: "listen" | "translate" | "review") {
   const day = Math.floor(Date.now() / 86400000);
   await limit(q, `${kind}:${owner}:${Math.floor(Date.now() / 60000)}`, 10, 120);
   await limit(q, `${kind}:${owner}:day:${day}`, 60, 86400);
   await limit(q, `${kind}:all:${day}`, Number(process.env.BITTU_DAILY_TURNS ?? 300), 86400);
+}
+
+export async function scoreReview(
+  db: DB,
+  owner: string,
+  id: string,
+  preference: Preference,
+): Promise<ScoreReview> {
+  const { row, language } = await db.tx(async (q) => {
+    const [row] = await q<Row>(
+      "SELECT state,topic,round FROM bittu_attempts WHERE owner=$1 AND id=$2 AND expires_at>now()",
+      [owner, id],
+    );
+    const view = row?.state.view;
+    if (!view?.score || (view.status !== "passed" && view.status !== "retry"))
+      throw new Problem(404, "Score unavailable.");
+    const language = preference === "auto" ? (view.messages.at(-1)?.language ?? "en-IN") : preference;
+    if (row.state.review?.language !== language) await mediaLimit(q, owner, "review");
+    return { row, language };
+  });
+  if (row.state.review?.language === language) return row.state.review;
+  const review = await generateReview(topics[row.topic].lessons[row.round], row.state, language);
+  // Cache only a complete review, within this attempt's existing lifetime. A
+  // retry replaces the id and must never inherit the previous review.
+  if (language === "en-IN" || review.notes.every((note) => note.local)) {
+    await db.tx((q) =>
+      q(
+        `UPDATE bittu_attempts SET state=jsonb_set(state,'{review}',$3::jsonb)
+       WHERE owner=$1 AND id=$2 AND expires_at>now()`,
+        [owner, id, JSON.stringify(review)],
+      ),
+    );
+  }
+  return review;
 }
 
 // Audio submissions and playback already have their own budgets. Limit uncached
@@ -85,7 +121,7 @@ export async function submit(
   owner: string,
   id: string,
   revision: number,
-  transcribe: () => Promise<Speech>,
+  transcribe: () => Promise<Transcript>,
   evaluate: Evaluate,
 ) {
   const lease = crypto.randomUUID();

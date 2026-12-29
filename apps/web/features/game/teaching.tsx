@@ -1,4 +1,6 @@
 import {
+  ChevronRight,
+  FileText,
   Globe2,
   MessageSquare,
   Mic,
@@ -9,11 +11,23 @@ import {
   Square,
   Trash2,
   Volume2,
+  VolumeX,
 } from "lucide-react";
 import Image from "next/image";
-import { Fragment, useEffect, useRef, useState } from "react";
-import { maxSeconds, type View } from "../../bittu/contract";
-import { browserLanguage, hasVoice, isLanguage, type Language, languages } from "../../bittu/languages";
+import { Fragment, useEffect, useEffectEvent, useRef, useState } from "react";
+import { maxSeconds, type Transcript, type View } from "../../bittu/contract";
+import {
+  browserLanguage,
+  hasVoice,
+  isResponseMode,
+  languages,
+  mixedModes,
+  modeName,
+  providerLanguage,
+  type ResponseMode,
+  textLanguage,
+} from "../../bittu/languages";
+import { aiRounds } from "../../lab/ai-tasks";
 import type { Session } from "../bittu/lesson";
 import { useQuestionAudio } from "../bittu/use-question-audio";
 import { buildActions } from "./journey";
@@ -177,11 +191,11 @@ const lessons = [
 ];
 type Turn = { url: string; text: string; seconds: number };
 
-function Answer({ turn }: { turn: Turn }) {
+function VoiceMessage({ turn }: { turn: Turn }) {
   const audio = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   return (
-    <div className="bittu-answer">
+    <>
       {/* biome-ignore lint/a11y/useMediaCaption: The optional transcript is rendered next to the playback control. */}
       <audio
         ref={audio}
@@ -200,22 +214,54 @@ function Answer({ turn }: { turn: Turn }) {
       >
         {playing ? <Pause /> : <Play />} {clock(Math.max(1, Math.round(turn.seconds)))}
       </button>
-      <b>You</b>
-      {turn.text && <div dir="auto">{turn.text}</div>}
-    </div>
+    </>
   );
 }
 
-function Result({ view }: { view: View }) {
+function LearnerTranscript({ speech, turn }: { speech: Transcript; turn?: Turn }) {
+  const text = useRef<HTMLDivElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [clipped, setClipped] = useState(false);
+  useEffect(() => {
+    const el = text.current;
+    if (!el || expanded) return;
+    const observer = new ResizeObserver(() => setClipped(el.scrollHeight > el.clientHeight));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [expanded]);
+
+  return (
+    <>
+      <div className="transcript-heading">
+        <b>Your transcript</b>
+        <span className="reply-language">{modeName(speech.language)}</span>
+        {turn && <VoiceMessage turn={turn} />}
+      </div>
+      <div
+        ref={text}
+        className="transcript-text"
+        data-expanded={expanded}
+        dir="auto"
+        lang={textLanguage(speech.language)}
+      >
+        {speech.text}
+      </div>
+      {(expanded || clipped) && (
+        <button
+          className="transcript-toggle"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? "Show less" : "Show full transcript"}
+        </button>
+      )}
+    </>
+  );
+}
+
+function Result({ view, openReview }: { view: View; openReview: () => void }) {
   const score = view.score;
   if (!score) return null;
-  const items = [
-    ["Explanation", score.explanation, 25],
-    ["Finding the bug", score.diagnosis, 25],
-    ["Reasoning", score.reasoning, 20],
-    ["Solution", score.solution, 20],
-    ["Code checks", score.verification, 10],
-  ] as const;
   return (
     <div className="bittu-result">
       <strong>
@@ -227,19 +273,9 @@ function Result({ view }: { view: View }) {
           {view.checks.passed} of {view.checks.total} code checks passed.
         </p>
       )}
-      <details>
-        <summary>Score breakdown</summary>
-        <dl>
-          {items.map(([label, value, max]) => (
-            <Fragment key={label}>
-              <dt>{label}</dt>
-              <dd>
-                {Number(value.toFixed(1))} / {max}
-              </dd>
-            </Fragment>
-          ))}
-        </dl>
-      </details>
+      <button className="open-review" onClick={openReview}>
+        <FileText /> Score breakdown <ChevronRight />
+      </button>
     </div>
   );
 }
@@ -249,14 +285,17 @@ export function Teaching({
   round,
   finish,
   session,
+  practice,
 }: {
   session?: Session;
+  practice?: boolean;
   chapter: number;
   title: string;
   round: number;
   finish: () => void;
 }) {
   const { state, record, stop, discard } = useRecording();
+  const finishLabel = practice ? "Finish practice" : buildActions[round];
   const view = session?.view;
   const revision = view?.revision;
   const [initialTurn] = useState(revision ?? 0);
@@ -264,6 +303,7 @@ export function Teaching({
   const live = state.phase === "recording";
   const waiting = state.phase === "requesting" || state.phase === "finishing";
   const audio = useQuestionAudio();
+  const muteLabel = audio.muted ? "Unmute Bittu" : "Mute Bittu";
   const [captions, setCaptions] = useState("");
   const activeLanguage = view?.language ?? "en-IN";
   const language = session && captions ? browserLanguage(activeLanguage) : captions;
@@ -271,24 +311,58 @@ export function Teaching({
   const [caption, setCaption] = useState("");
   const [unavailable, setUnavailable] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
+  const turn = revision ?? turns.length;
   const urls = useRef<string[]>([]);
   const log = useRef<HTMLDivElement>(null);
-  const transcript = useRef<HTMLDivElement>(null);
+  const latestAnswer = useRef<HTMLDivElement>(null);
+  const captionPreview = useRef<HTMLDivElement>(null);
+  const assignment = aiRounds[chapter - 2]?.[round];
   const [problem, ...questions] =
     chapter === 0
       ? lessons[round]
-      : [
-          `Explain round ${round + 1} of ${title} to Bittu.`,
-          "How does your code work?",
-          "What input would you use to test it?",
-          "What result would you expect?",
-        ];
+      : assignment
+        ? [
+            assignment.goal,
+            assignment.question,
+            "Which input would expose a mistake here?",
+            "Walk me through the result for that input.",
+          ]
+        : [
+            `Explain round ${round + 1} of ${title} to Bittu.`,
+            "How does your code work?",
+            "What input would you use to test it?",
+            "What result would you expect?",
+          ];
+  const speakReply = useEffectEvent(() => {
+    if (live || waiting || document.hidden) return;
+    if (!view) {
+      const question = questions[turn];
+      if (question) void audio.play(undefined, turn, question, "en-IN");
+      return;
+    }
+    const reply = view.messages.at(-1);
+    if (reply?.role !== "bittu") return;
+    if (!turn) {
+      try {
+        if (sessionStorage.getItem("bittu-opening") === view.id) return;
+        sessionStorage.setItem("bittu-opening", view.id);
+      } catch {
+        // Storage may be unavailable in private browsing.
+      }
+    }
+    void audio.play(view.id, view.messages.length - 1, reply.text, reply.language ?? "en-IN");
+  });
+  useEffect(() => {
+    // A resumed conversation is history. Only a fresh opening or a new turn speaks.
+    if (turn > 0 && turn === initialTurn) return;
+    const timer = window.setTimeout(() => speakReply(), 0);
+    return () => clearTimeout(timer);
+  }, [initialTurn, turn]);
   useEffect(() => {
     setSupported(!!recognizer());
     const saved = urls.current;
     return () => {
       for (const url of saved) URL.revokeObjectURL(url);
-      window.speechSynthesis?.cancel();
     };
   }, []);
   useEffect(() => {
@@ -339,7 +413,9 @@ export function Teaching({
     const el = log.current;
     if (!el || (!turns.length && !revision)) return;
     const scroll = () => {
-      el.scrollTop = el.scrollHeight;
+      // Keep the beginning of a long transcript in view alongside the new question.
+      el.scrollTop =
+        !finished && latestAnswer.current ? latestAnswer.current.offsetTop : el.scrollHeight;
     };
     scroll();
     if (!finished) return;
@@ -348,15 +424,16 @@ export function Teaching({
     return () => observer.disconnect();
   }, [turns, revision, finished]);
   useEffect(() => {
-    if (caption && transcript.current) transcript.current.scrollTop = transcript.current.scrollHeight;
+    if (caption && captionPreview.current)
+      captionPreview.current.scrollTop = captionPreview.current.scrollHeight;
   }, [caption]);
   function reset() {
     setCaption("");
     setUnavailable(false);
+    session?.clearError();
   }
   function start() {
     audio.stop();
-    window.speechSynthesis?.cancel();
     reset();
     void record();
   }
@@ -370,7 +447,7 @@ export function Teaching({
     discard();
     reset();
   }
-  function promptLine(text: string, position = 0, code: Language = "en-IN") {
+  function promptLine(text: string, position = 0, code: ResponseMode = "en-IN") {
     const playing = audio.index === position;
     const label = playing ? "Stop question audio" : "Read question aloud";
     return (
@@ -381,7 +458,7 @@ export function Teaching({
             Bittu
             {session && (
               <span className="reply-language">
-                {languages[code]}
+                {modeName(code)}
                 {!hasVoice(code) && " · Text only"}
               </span>
             )}
@@ -389,29 +466,40 @@ export function Teaching({
               <button
                 aria-label={label}
                 title={label}
-                onClick={() => {
-                  if (session) return void audio.play(session.view.id, position, code);
-                  window.speechSynthesis?.cancel();
-                  const voice = new SpeechSynthesisUtterance(text);
-                  voice.lang = "en-IN";
-                  window.speechSynthesis.speak(voice);
-                }}
-                disabled={live || waiting || (session ? session.busy : !("speechSynthesis" in window))}
+                onClick={() =>
+                  playing ? audio.stop() : void audio.play(view?.id, position, text, code)
+                }
+                disabled={
+                  audio.muted ||
+                  live ||
+                  waiting ||
+                  (session ? !!session.pending : !window.speechSynthesis)
+                }
               >
-                {playing ? <Square fill="currentColor" /> : <Volume2 />}
+                {playing ? <Square fill="currentColor" /> : <Play />}
               </button>
             )}
           </div>
-          <div dir="auto" lang={browserLanguage(code)}>
+          <div dir="auto" lang={textLanguage(code)}>
             {text}
           </div>
         </div>
       </div>
     );
   }
-  const error = state.phase === "idle" && state.error;
+  function recorderText() {
+    if (state.phase === "idle") return state.error || "Tap the mic to explain your code.";
+    if (caption) return caption;
+    if (waiting) return "Preparing recording…";
+    if (live) return language ? "Speak now…" : "Recording audio…";
+    return session ? "Send to see your transcript." : "Send your explanation to finish this round.";
+  }
   return (
-    <aside className="reader bittu-chat" aria-label={session ? "Teaching test" : "Teaching practice"}>
+    <aside
+      className="reader bittu-chat"
+      aria-label={session ? "Teaching test" : "Teaching practice"}
+      onPlayCapture={audio.stop}
+    >
       <section className="bittu-problem">
         <div className="bittu-heading">
           <h2>Problem statement</h2>
@@ -420,22 +508,33 @@ export function Teaching({
               <Globe2 />
               <select
                 aria-label="Lesson language"
-                disabled={live || waiting || session.busy}
+                disabled={live || waiting || !!session.pending}
                 value={session.preference}
                 onChange={(event) => {
                   const choice = event.target.value;
-                  if (choice === "auto" || isLanguage(choice)) {
+                  if (choice === "auto" || isResponseMode(choice)) {
                     audio.stop();
                     session.selectLanguage(choice);
                   }
                 }}
               >
                 <option value="auto">Auto-detect</option>
-                {Object.entries(languages).map(([code, name]) => (
-                  <option key={code} value={code}>
-                    {name}
-                  </option>
-                ))}
+                <optgroup label="Mixed with English">
+                  {Object.keys(mixedModes)
+                    .filter(isResponseMode)
+                    .map((mode) => (
+                      <option key={mode} value={mode}>
+                        {modeName(mode)}
+                      </option>
+                    ))}
+                </optgroup>
+                <optgroup label="Languages">
+                  {Object.entries(languages).map(([code, name]) => (
+                    <option key={code} value={code}>
+                      {name}
+                    </option>
+                  ))}
+                </optgroup>
               </select>
             </label>
           ) : (
@@ -460,7 +559,7 @@ export function Teaching({
         </div>
         <div className="bittu-task">
           <Image src="/game/bittu-chat.webp" width={76} height={76} alt="" unoptimized />
-          <div dir="auto">
+          <div dir="auto" lang={session ? textLanguage(activeLanguage) : undefined}>
             {view?.problem ?? problem}
             {view?.translationFallback && (
               <small className="translation-notice" role="status">
@@ -478,6 +577,14 @@ export function Teaching({
             {finished ? "Result" : view.questions ? `Question ${view.questions} of 4` : "Explain first"}
           </span>
         )}
+        <button
+          className="bittu-sound"
+          aria-label={muteLabel}
+          title={muteLabel}
+          onClick={audio.toggleMute}
+        >
+          {audio.muted ? <VolumeX /> : <Volume2 />}
+        </button>
       </div>
       <div ref={log} className="bittu-history" role="log" aria-label="Conversation history">
         {view ? (
@@ -490,26 +597,30 @@ export function Teaching({
                 <Fragment key={`${view.id}-${i}`}>
                   {message.role === "bittu" ? (
                     promptLine(message.text, i, message.language)
-                  ) : take ? (
-                    <Answer turn={{ ...take, text: message.text }} />
                   ) : (
-                    <div className="bittu-answer">
-                      <b>You</b>
-                      <div dir="auto">{message.text}</div>
+                    <div
+                      className="bittu-answer"
+                      ref={i === view.messages.length - 2 ? latestAnswer : undefined}
+                    >
+                      <LearnerTranscript speech={message} turn={take} />
                     </div>
                   )}
                 </Fragment>
               );
             })}
-            <Result view={view} />
+            {session && <Result view={view} openReview={session.openReview} />}
           </>
         ) : (
           <>
             {promptLine(questions[0])}
             {turns.map((turn, i) => (
               <div key={turn.url}>
-                <Answer turn={turn} />
-                {questions[i + 1] && promptLine(questions[i + 1])}
+                <div className="bittu-answer">
+                  <VoiceMessage turn={turn} />
+                  <b>You</b>
+                  {turn.text && <div dir="auto">{turn.text}</div>}
+                </div>
+                {questions[i + 1] && promptLine(questions[i + 1], i + 1)}
               </div>
             ))}
           </>
@@ -521,22 +632,24 @@ export function Teaching({
         data-phase={state.phase}
       >
         {audio.error && <div role="alert">{audio.error}</div>}
-        {session?.error && <div role="alert">{session.error}</div>}
+        {session?.error && <div role="alert">{session.error.message}</div>}
         {finished && session ? (
           <button
             className="confirm-take"
-            disabled={session.busy}
+            disabled={!!session.pending}
             onClick={() => {
               audio.stop();
               if (view.status === "passed") finish();
               else session.retry();
             }}
           >
-            {view.status === "passed" ? buildActions[round] : "Try again"}
+            {view.status === "passed" ? finishLabel : "Try again"}
           </button>
-        ) : session?.busy ? (
+        ) : session?.pending ? (
           <div className="voice-row" role="status">
-            {state.phase === "review" ? "Bittu is checking your explanation…" : "Loading lesson…"}
+            {session.pending === "audio"
+              ? "Transcribing and checking your explanation…"
+              : "Loading lesson…"}
           </div>
         ) : (
           <>
@@ -548,19 +661,16 @@ export function Teaching({
               )}
               {unavailable && <small>Captions unavailable. Audio recording still works.</small>}
               <div className="voice-row">
-                <div className="voice-text" dir="auto" ref={transcript} role="status">
-                  {error ||
-                    caption ||
-                    (waiting
-                      ? "Preparing recording…"
-                      : live
-                        ? language
-                          ? "Speak now…"
-                          : "Recording audio…"
-                        : state.phase === "review"
-                          ? "Voice message"
-                          : "Tap the mic to explain your code.")}
-                </div>
+                {state.phase === "review" && session?.error?.transcript ? (
+                  <div className="voice-text" role="status">
+                    <LearnerTranscript speech={session.error.transcript} />
+                  </div>
+                ) : (
+                  <div className="voice-text" ref={captionPreview} role="status">
+                    {session && caption && <small>Caption preview</small>}
+                    <div dir="auto">{recorderText()}</div>
+                  </div>
+                )}
                 {state.phase === "review" ? (
                   <button
                     className="voice-main"
@@ -606,7 +716,7 @@ export function Teaching({
                         setCaptions(event.target.checked ? browserLanguage(activeLanguage) : "")
                       }
                     />
-                    Live captions ({languages[activeLanguage]})
+                    Live captions ({languages[providerLanguage(activeLanguage)]})
                   </label>
                 )}
                 Send up to {maxSeconds}s to Sarvam.{" "}
@@ -623,9 +733,9 @@ export function Teaching({
                 Practice · Cleared on exit
               </small>
             )}
-            {!session && (state.phase === "review" || (turns.length > 0 && state.phase === "idle")) && (
+            {!session && turns.length > 0 && state.phase === "idle" && (
               <button className="confirm-take" onClick={finish}>
-                {buildActions[round]}
+                {finishLabel}
               </button>
             )}
           </>

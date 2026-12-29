@@ -9,6 +9,7 @@ import {
   CodeXml,
   Columns2,
   FileDiff,
+  LockKeyhole,
   PanelLeftClose,
   PanelLeftOpen,
   RotateCcw,
@@ -17,16 +18,18 @@ import {
 } from "lucide-react";
 import dynamic from "next/dynamic";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { DiffLegend } from "../features/code-diff";
 import { stages } from "../features/game/journey";
 import { volumes } from "../features/game/library";
 import { Teaching } from "../features/game/teaching";
-import { draftFile, draftKey } from "../features/game/village";
-import { tasks } from "../lab/catalog";
+import { draftKey } from "../features/game/village";
+import { roundTask } from "../lab/catalog";
 import type { Notebook } from "../lab/session";
-import { practice } from "../runner/local";
+import { judge } from "../runner/compare";
+import { checkCode, passes, type Report } from "../runner/local";
 import Lesson from "./lesson";
-import { type Report, Results } from "./results";
+import { Results } from "./results";
 
 const Code = dynamic(() => import("./editor"), { ssr: false });
 export default function CodingLab({
@@ -34,6 +37,8 @@ export default function CodingLab({
   chapter,
   round,
   review,
+  checked,
+  onCheck,
   close: closeLab,
   proceed,
   finishTeaching,
@@ -42,6 +47,8 @@ export default function CodingLab({
   chapter: number;
   round: number;
   review: boolean;
+  checked?: Report;
+  onCheck?: (result?: Report) => void;
   close: () => void;
   proceed: () => void;
   finishTeaching?: () => void;
@@ -54,22 +61,24 @@ export default function CodingLab({
     el?.showModal();
     return () => el?.close();
   }, []);
-  const example = chapter === 0 ? tasks[round] : undefined;
+  const task = roundTask(chapter, round);
+  const agent = chapter === 0;
   const title = volumes[chapter].title;
-  const task = example ?? { file: draftFile(chapter, round), starter: "" };
   const key = draftKey(b.owner, task.file);
   const [draft, setDraft] = useState(() => {
     try {
-      return localStorage.getItem(key) ?? "";
+      return localStorage.getItem(key) ?? checked?.source ?? task.starter;
     } catch {
-      return "";
+      return checked?.source ?? task.starter;
     }
   });
-  const file = example ? b.files[example.id] : undefined;
-  const source = file?.source ?? draft;
+  const file = agent ? b.files[task.id] : undefined;
+  const source = teaching && checked ? checked.source : (file?.source ?? draft);
+  const [openingDraft] = useState(draft);
+  const original = agent ? task.starter : openingDraft;
   const back = useRef<HTMLButtonElement>(null);
   const controller = useRef<AbortController>(null);
-  const [report, setReport] = useState<Report>();
+  const [report, setReport] = useState(checked);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [diff, setDiff] = useState(false);
@@ -79,8 +88,26 @@ export default function CodingLab({
   const [collapsed, setCollapsed] = useState(false);
   const [output, setOutput] = useState(false);
   const conflict = file?.conflict;
-  const guest = example && b.imports.includes(example.id);
+  const guest = agent && b.imports.includes(task.id);
   const expanded = output || !!guest || !!conflict || !!b.notice || !!error;
+  const passed = passes(task, source, report);
+  const matches =
+    report &&
+    task.examples.filter((example, i) => judge(task.id, example, report.run[i]) === "pass").length;
+  const locked = !teaching && !review && !passed;
+  const instruction = passed
+    ? "All examples passed. You can teach Bittu now."
+    : report && report.source !== source
+      ? "Your code changed. Run examples again to unlock teaching."
+      : report
+        ? "Fix the failing examples to unlock teaching."
+        : "Write your solution and pass all examples to unlock teaching.";
+  const syncCheck = useEffectEvent((result?: Report) => {
+    if (!teaching && !review) onCheck?.(result);
+  });
+  useEffect(() => {
+    syncCheck(passed ? report : undefined);
+  }, [passed, report]);
   const toggleReader = teaching
     ? collapsed
       ? "Show chat"
@@ -88,16 +115,13 @@ export default function CodingLab({
     : collapsed
       ? "Show lesson"
       : "Hide lesson";
-  const designNote = review
-    ? "You’ve already finished this round."
-    : "Confirm a voice recording to add this stage.";
   useEffect(() => {
     back.current?.focus();
-    if (example) b.choose(example.id);
+    if (agent) b.choose(task.id);
     return () => {
       controller.current?.abort();
     };
-  }, [b, example]);
+  }, [b, agent, task.id]);
   useEffect(() => {
     if (teaching) return;
     function onKey(event: KeyboardEvent) {
@@ -113,7 +137,8 @@ export default function CodingLab({
     return () => document.removeEventListener("keydown", onKey);
   }, [closeLab, teaching]);
   function edit(value: string) {
-    if (example) {
+    if (teaching) return;
+    if (agent) {
       b.edit(value);
       return;
     }
@@ -125,7 +150,6 @@ export default function CodingLab({
     }
   }
   async function run() {
-    if (!example) return;
     const active = new AbortController();
     controller.current = active;
     setOutput(true);
@@ -133,8 +157,7 @@ export default function CodingLab({
     setError("");
     setReport(undefined);
     try {
-      const outcomes = await practice(example.id, source, active.signal);
-      setReport({ task: example.id, run: outcomes, source });
+      setReport(await checkCode(task, source, active.signal));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn’t run examples.");
     } finally {
@@ -191,22 +214,39 @@ export default function CodingLab({
       </header>
       <div className="lab-split">
         {finishTeaching ? (
-          <Teaching chapter={chapter} title={title} round={round} finish={finishTeaching} />
-        ) : example ? (
-          <Lesson locale={b.locale} task={example} />
+          <Teaching
+            chapter={chapter}
+            title={title}
+            round={round}
+            finish={finishTeaching}
+            practice={b.fullAccess}
+          />
+        ) : chapter !== 1 ? (
+          <Lesson chapterIndex={chapter} round={round} locale={b.locale} task={task} />
         ) : (
           <aside className="reader" aria-label="Chapter">
             <div className="lesson-scroll">
               <h1>{title}</h1>
-              <h2>Round {round + 1} of 3</h2>
-              <p>
-                This exercise is coming soon. Use the editor to try out your own code, then explain it to
-                Bittu.
-              </p>
-              <h2>Next stage</h2>
-              <p>
-                {stages[round]} · {designNote}
-              </p>
+              <h2>
+                Round {round + 1} · {task.title}
+              </h2>
+              <p>{task.goal}</p>
+              <h2>Examples</h2>
+              {task.examples.map(({ input, expected }) => (
+                <pre key={String(input)}>
+                  collect({String(input)}) → {JSON.stringify(expected)}
+                </pre>
+              ))}
+              <details>
+                <summary>Hints</summary>
+                <ul>
+                  {task.hints.map((hint) => (
+                    <li key={hint}>{hint}</li>
+                  ))}
+                </ul>
+              </details>
+              <h2>Next step</h2>
+              <p>{review ? "Practice this completed round at any time." : instruction}</p>
             </div>
           </aside>
         )}
@@ -226,7 +266,7 @@ export default function CodingLab({
             </div>
             <button
               className="lab-icon"
-              title={diff ? "Edit" : "Diff"}
+              title={diff ? "Edit without highlights" : "Diff · Show changes as you edit"}
               aria-label={diff ? "Edit" : "Diff"}
               aria-pressed={diff}
               onClick={() => {
@@ -248,60 +288,80 @@ export default function CodingLab({
             >
               <Columns2 />
             </button>
+            {!teaching && (
+              <button
+                className="lab-icon"
+                title="Reset"
+                aria-label="Reset"
+                onClick={() => {
+                  if (confirm("Reset this file to starter code?")) edit(task.starter);
+                }}
+              >
+                <RotateCcw />
+              </button>
+            )}
             <button
-              className="lab-icon"
-              title="Reset"
-              aria-label="Reset"
-              onClick={() => {
-                if (confirm("Reset this file to starter code?")) edit(task.starter);
-              }}
+              className="check-all"
+              disabled={busy || locked}
+              title={locked ? instruction : undefined}
+              onClick={review ? closeLab : proceed}
             >
-              <RotateCcw />
-            </button>
-            <button className="check-all" disabled={busy} onClick={review ? closeLab : proceed}>
+              {locked && <LockKeyhole size={15} aria-hidden="true" />}
               {teaching ? "Coding lab" : review ? "Close review" : "Teach Bittu"}
             </button>
           </div>
-          <div className="lab-tip">
-            {diff
-              ? "Compare your code with the starter."
-              : teaching
-                ? "Use your code to explain this round to Bittu. Changes save as you type."
-                : review
-                  ? "You already finished this round. Practice here at any time."
-                  : "Preview · No grading. Explain your code to Bittu to build the next stage."}
+          <div className="lab-tip" data-gate={!teaching && !review && !diff} data-passed={passed}>
+            {diff ? (
+              <>
+                <span>{agent ? "Changes from the starter" : "Changes since opening this draft"}</span>
+                <DiffLegend />
+              </>
+            ) : teaching ? (
+              "Explain your passing solution. Return to the coding lab to edit it."
+            ) : review ? (
+              "You already finished this round. Practice here at any time."
+            ) : (
+              instruction
+            )}
           </div>
           <div className="editor-row">
             <div className="code">
               {plain ? (
                 <textarea
                   aria-label="Plain code"
+                  readOnly={teaching}
                   spellCheck={false}
                   value={source}
                   onChange={(e) => edit(e.target.value)}
                 />
               ) : (
-                <Code task={task} source={source} edit={(s) => edit(s)} diff={diff} large={large} />
+                <Code
+                  file={task.file}
+                  original={original}
+                  source={source}
+                  edit={edit}
+                  readOnly={teaching}
+                  diff={diff}
+                  large={large}
+                />
               )}
             </div>
           </div>
 
           <footer className="output-bar">
-            {example && (
-              <button
-                aria-expanded={expanded}
-                aria-controls="lab-output"
-                onClick={() => {
-                  setOutput(!expanded);
-                  setError("");
-                }}
-              >
-                {expanded ? <ChevronDown /> : <ChevronUp />}
-                <SquareTerminal /> Output
-              </button>
-            )}
+            <button
+              aria-expanded={expanded}
+              aria-controls="lab-output"
+              onClick={() => {
+                setOutput(!expanded);
+                setError("");
+              }}
+            >
+              {expanded ? <ChevronDown /> : <ChevronUp />}
+              <SquareTerminal /> Output
+            </button>
             <span>
-              {!example || !b.signed
+              {!agent || !b.signed
                 ? "On device"
                 : b.saving
                   ? "Saving…"
@@ -309,11 +369,9 @@ export default function CodingLab({
                     ? "Pending"
                     : "Saved"}
             </span>
-            {example && (
-              <button onClick={() => (busy ? controller.current?.abort() : void run())}>
-                {busy ? "Stop" : "▷ Run examples"}
-              </button>
-            )}
+            <button onClick={() => (busy ? controller.current?.abort() : void run())}>
+              {busy ? "Stop" : "▷ Run examples"}
+            </button>
           </footer>
           <section className="console" id="lab-output" hidden={!expanded}>
             {b.notice && (
@@ -324,8 +382,8 @@ export default function CodingLab({
             )}
             {guest && (
               <div>
-                Guest draft<button onClick={() => b.importGuest(example.id, true)}>Import</button>
-                <button onClick={() => b.importGuest(example.id, false)}>Discard guest copy</button>
+                Guest draft<button onClick={() => b.importGuest(task.id, true)}>Import</button>
+                <button onClick={() => b.importGuest(task.id, false)}>Discard guest copy</button>
               </div>
             )}
             {conflict && (
@@ -336,7 +394,12 @@ export default function CodingLab({
               </div>
             )}
             <pre role="status">
-              {busy ? "Running examples…" : error || (!report ? "Run examples to see the output." : "")}
+              {busy
+                ? "Running examples…"
+                : error ||
+                  (report
+                    ? `${matches} of ${task.examples.length} examples passed`
+                    : "Run examples to see the output.")}
             </pre>
             {report && <Results report={report} stale={report.source !== source} />}
           </section>

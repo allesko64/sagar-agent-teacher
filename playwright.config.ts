@@ -10,7 +10,14 @@ export default defineConfig({
   webServer: {
     command: "corepack pnpm --filter web exec next dev --webpack -H 127.0.0.1 -p 3193",
     url: baseURL,
-    env: { KURMA_LOCAL: "1", KURMA_TEST_DB: "1", KURMA_DIST_DIR: ".next/e2e" },
+    env: {
+      KURMA_LOCAL: "1",
+      KURMA_TEST_DB: "1",
+      KURMA_DIST_DIR: ".next/e2e",
+      ENABLE_MODEL: "0",
+      ENABLE_VOICE: "0",
+      ENABLE_SANDBOX: "0",
+    },
     timeout: 120000,
   },
 });
