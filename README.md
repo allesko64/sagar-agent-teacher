@@ -7,8 +7,9 @@
 
 Your loop passes every test. Can you explain why [Bittu](docs/readme/lagoon.jpg) picks up an extra shell? Teach him out loud in English, Hindi, Hinglish or another supported language. **Sarvam** helps Bittu understand your explanation, try a change in his own editor and ask a follow-up question.
 
-<!-- DEMO_LINKS: Replace the placeholder with [Live demo](APP_URL) and [Watch the video](VIDEO_URL). -->
-[**See the walkthrough**](#one-lesson-from-code-to-conversation) · [Run locally](#run-locally) · **Live demo and video** (links coming soon)
+[**Play Tales of Sagar**](https://sagar.ayushlabs.tech/) · [**Try the Chapter 2 demo**](https://sagar.ayushlabs.tech/play?chapter=2) · [See the walkthrough](#one-lesson-from-code-to-conversation) · [Run locally](#run-locally)
+
+<!-- Add [Watch the video](VIDEO_URL) above when the recording is ready. -->
 
 |                                                           Sagar’s shell on day one                                                            |                                                            The island after 30 rounds                                                            |
 | :-------------------------------------------------------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------------------------------------------------------: |
@@ -30,7 +31,7 @@ Sagar is the giant turtle carrying your island. Each **code → teach** pair unl
 
 ### 1. Write the working version
 
-Open **Conditionals and Loops**, choose a building and start **Number the shells**. For `n = 3`, the result should be `[0, 1, 2]`. Select **Run examples**. All four checks must pass to unlock **Teach Bittu**. Editing the file locks teaching again until that version passes.
+Open [**Conditionals and Loops**](https://sagar.ayushlabs.tech/play?chapter=2), choose a building and start **Number the shells**. For `n = 3`, the result should be `[0, 1, 2]`. Select **Run examples**. All four checks must pass to unlock **Teach Bittu**. Editing the file locks teaching again until that version passes.
 
 <details>
 <summary>Copy the working example to try the voice lesson</summary>
@@ -45,7 +46,7 @@ function collect(n) {
 }
 ```
 
-For live assessment, [enable Sarvam](#enable-live-sarvam-assessment) first. After the examples pass, select **Teach Bittu** and explain what repeats, what changes and when to stop. Watch what Bittu writes in `bittu.js`.
+After the examples pass, select **Teach Bittu** and explain what repeats, what changes and when to stop. Watch what Bittu writes in `bittu.js`. If you’re running the app locally, [enable Sarvam](#enable-live-sarvam-assessment) before teaching.
 
 </details>
 
